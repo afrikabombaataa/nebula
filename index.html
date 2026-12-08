@@ -37,6 +37,16 @@
   .lit #v { opacity: 1; }
   .switching #v { opacity: 0; transition-duration: .6s; }
 
+  /* soft overlays under the text, so captions never melt into bright cloud */
+  .veil { position: fixed; left: 0; right: 0; z-index: 1; pointer-events: none;
+    opacity: 0; transition: opacity 1.2s var(--ease); }
+  .veil.bottom-v { bottom: 0; height: 62vh;
+    background: linear-gradient(to top, rgba(5,5,5,.78) 0%, rgba(5,5,5,.5) 38%, rgba(5,5,5,0) 100%); }
+  .veil.top-v { top: 0; height: 22vh;
+    background: linear-gradient(to bottom, rgba(5,5,5,.5) 0%, rgba(5,5,5,0) 100%); }
+  .lit .veil { opacity: 1; }
+  .collapsed .veil { opacity: 0; transition-duration: .6s; }
+
   /* bars hold all text; nothing is positioned absolutely */
   .bar {
     position: fixed; left: 0; right: 0; z-index: 2; pointer-events: none;
@@ -99,8 +109,10 @@
   #tabs button[aria-current="true"], #chapters button[aria-current="true"] { opacity: 1; }
 
   .mono { font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
-  #fs { padding: 4px 0; opacity: .7; transition: opacity .4s var(--ease); }
-  #fs:hover { opacity: 1; }
+  #fs { padding: 4px 0; }
+  .ready #fs { opacity: .7; }
+  .ready #fs:hover { opacity: 1; }
+  .collapsed #fs { opacity: 0; pointer-events: none; }
 
   #chapters { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
   .meta { display: flex; gap: 20px; align-items: baseline; white-space: nowrap; }
@@ -120,12 +132,14 @@
     #lead { margin-top: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #v, .in, .ui, #hint, .fold, #more { transition: none !important; }
+    #v, .in, .ui, #hint, .fold, #more, .veil { transition: none !important; }
   }
 </style>
 </head>
 <body>
 <div id="v" aria-label="Zoomable image"></div>
+<div class="veil top-v" aria-hidden="true"></div>
+<div class="veil bottom-v" aria-hidden="true"></div>
 
 <header class="bar top">
   <nav id="tabs" class="ui" aria-label="Images"></nav>
