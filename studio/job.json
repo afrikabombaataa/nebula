@@ -1,8 +1,4 @@
 {
- "probe": [
-  "orion",
-  "carina"
- ],
  "film": {
   "W": 1080,
   "H": 1920,
