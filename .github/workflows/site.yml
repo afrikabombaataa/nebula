@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       res:
-        description: "Resolution, % of full size (50 and 100 need R2)"
+        description: "Resolution, % of full size (100 needs R2)"
         type: choice
         options: ["25", "50", "100"]
-        default: "25"
+        default: "50"
       rebuild:
         description: "Cut the tiles again even if they already exist"
         type: boolean
@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      RES: ${{ inputs.res || vars.RES || '25' }}
+      RES: ${{ inputs.res || vars.RES || '50' }}
       REBUILD: ${{ inputs.rebuild || false }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET: ${{ vars.R2_BUCKET || 'nebula-tiles' }}
@@ -44,12 +44,9 @@ jobs:
           if [ "$HAS_R2" = "true" ] && [ -n "$R2_PUBLIC_URL" ] && [ -n "$R2_ACCOUNT_ID" ]; then
             echo "mode=r2" >> "$GITHUB_OUTPUT"
             echo "Tiles: Cloudflare R2, $RES%"
-          elif [ "$RES" = "25" ]; then
-            echo "mode=pages" >> "$GITHUB_OUTPUT"
-            echo "Tiles: GitHub Pages, 25%"
           else
-            echo "::error::$RES% does not fit GitHub Pages (1 GB limit). Add the R2 secrets or run with 25."
-            exit 1
+            echo "mode=pages" >> "$GITHUB_OUTPUT"
+            echo "Tiles: GitHub Pages, $RES%"
           fi
 
       - uses: actions/setup-python@v6
@@ -100,7 +97,12 @@ jobs:
             mkdir -p _site/tiles
             cp -r build/*_files _site/tiles/
           fi
-          du -sh _site
+          MB=$(du -sm _site | cut -f1)
+          echo "Site: $MB MB, $(find _site -type f | wc -l) files"
+          if [ "$MB" -ge 1000 ]; then
+            echo "::error::$MB MB does not fit GitHub Pages (1 GB limit). Use a lower resolution or add the R2 secrets."
+            exit 1
+          fi
 
       - uses: actions/configure-pages@v5
 

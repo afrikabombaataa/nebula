@@ -10,8 +10,8 @@ The page loads only the tiles that are on screen, so a multi-gigapixel image ope
 GitHub Actions (`.github/workflows/site.yml`) downloads the images from science.nasa.gov,
 cuts them into Deep Zoom tiles with libvips and publishes the site to GitHub Pages.
 
-- No secrets: 25% resolution, tiles live on GitHub Pages.
-- With R2 secrets: any resolution, tiles live in Cloudflare R2.
+- No secrets: 50% resolution (default), tiles live on GitHub Pages (1 GB limit).
+- With R2 secrets: full resolution, tiles live in Cloudflare R2.
 
 ## Full resolution via Cloudflare R2
 
