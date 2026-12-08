@@ -3,7 +3,7 @@
   "W": 1080,
   "H": 1920,
   "fps": 30,
-  "out": "nebula_short_v2.mp4",
+  "out": "nebula_short_v3.mp4",
   "captions": {
    "x": 72,
    "y": 250,
@@ -37,29 +37,29 @@
     ],
     "fade_out": 0.6,
     "start": {
-     "cx": 0.52,
-     "cy": 0.4975,
-     "w": 0.48
+     "cx": 0.7565,
+     "cy": 0.3272,
+     "w": 0.03
     },
     "shots": [
      {
       "type": "drift",
-      "dur": 2.4,
+      "dur": 2.8,
       "to": {
-       "cx": 0.522,
-       "cy": 0.497,
-       "w": 0.44
+       "cx": 0.7567,
+       "cy": 0.3271,
+       "w": 0.027
       }
      },
      {
-      "dur": 5.4,
+      "dur": 4.2,
       "to": {
-       "cx": 0.526,
-       "cy": 0.495,
-       "w": 0.05
+       "cx": 0.52,
+       "cy": 0.4975,
+       "w": 0.48
       },
       "ease": [
-       0.3,
+       0.55,
        0,
        0.15,
        1
@@ -67,7 +67,30 @@
      },
      {
       "type": "drift",
-      "dur": 3.0,
+      "dur": 3.4,
+      "to": {
+       "cx": 0.521,
+       "cy": 0.497,
+       "w": 0.45
+      }
+     },
+     {
+      "dur": 5.0,
+      "to": {
+       "cx": 0.526,
+       "cy": 0.495,
+       "w": 0.05
+      },
+      "ease": [
+       0.35,
+       0,
+       0.15,
+       1
+      ]
+     },
+     {
+      "type": "drift",
+      "dur": 3.2,
       "to": {
        "cx": 0.5263,
        "cy": 0.4962,
@@ -77,111 +100,111 @@
      {
       "dur": 4.4,
       "to": {
-       "cx": 0.531,
-       "cy": 0.418,
-       "w": 0.032
-      },
-      "ease": [
-       0.55,
-       0,
-       0.2,
-       1
-      ]
-     },
-     {
-      "type": "drift",
-      "dur": 2.6,
-      "to": {
-       "cx": 0.5306,
-       "cy": 0.4172,
-       "w": 0.028
-      }
-     },
-     {
-      "dur": 4.8,
-      "to": {
        "cx": 0.6,
-       "cy": 0.323,
-       "w": 0.024
-      },
-      "ease": [
-       0.55,
-       0,
-       0.2,
-       1
-      ]
-     },
-     {
-      "type": "drift",
-      "dur": 3.6,
-      "to": {
-       "cx": 0.6006,
-       "cy": 0.3224,
-       "w": 0.0195
-      }
-     },
-     {
-      "dur": 4.0,
-      "to": {
-       "cx": 0.53,
-       "cy": 0.47,
-       "w": 0.42
+       "cy": 0.335,
+       "w": 0.06
       },
       "ease": [
        0.5,
        0,
-       0.1,
+       0.18,
        1
       ]
+     },
+     {
+      "type": "drift",
+      "dur": 1.6,
+      "to": {
+       "cx": 0.601,
+       "cy": 0.334,
+       "w": 0.055
+      }
+     },
+     {
+      "dur": 4.2,
+      "to": {
+       "cx": 0.7565,
+       "cy": 0.3272,
+       "w": 0.03
+      },
+      "ease": [
+       0.5,
+       0,
+       0.15,
+       1
+      ]
+     },
+     {
+      "type": "drift",
+      "dur": 4.2,
+      "to": {
+       "cx": 0.7567,
+       "cy": 0.3271,
+       "w": 0.027
+      }
      }
     ],
     "captions": [
      {
       "t": [
-       0.15,
-       3.1
+       0.1,
+       2.8
       ],
-      "big": "No screen on Earth can show this image in full."
+      "big": "This red streak is a jet from a newborn star."
      },
      {
       "t": [
-       3.4,
+       3.2,
        6.6
       ],
+      "big": "It's hidden somewhere in here."
+     },
+     {
+      "t": [
+       7.0,
+       10.4
+      ],
+      "big": "No screen on Earth can show this image in full.",
+      "small": "3.2 billion pixels. At magazine quality it would print 15 feet tall."
+     },
+     {
+      "t": [
+       10.8,
+       14.8
+      ],
       "big": "The Orion Nebula.",
-      "small": "Let's fly in."
+      "small": "1,500 light-years away. You can see it with the naked eye."
      },
      {
       "t": [
-       7.2,
-       11.2
+       15.4,
+       18.6
       ],
-      "big": "Why does a nebula glow?",
-      "small": "A few young, hot stars light up the gas around them."
+      "big": "Why does it glow?",
+      "small": "A few young, hot stars at its heart light up the gas."
      },
      {
       "t": [
-       12.2,
-       16.9
+       19.2,
+       23.8
       ],
-      "big": "Why the dark streaks?",
-      "small": "Dust. It blocks the light from behind."
+      "big": "Dust hides newborn stars.",
+      "small": "Roman sees in infrared, which passes straight through it."
      },
      {
       "t": [
-       17.5,
-       21.8
+       24.6,
+       28.0
       ],
-      "big": "How do we see through it?",
-      "small": "Roman sees in infrared, and infrared passes through dust."
+      "big": "Remember the red streak?"
      },
      {
       "t": [
-       22.3,
-       26.6
+       28.6,
+       32.8
       ],
-      "big": "What is hiding there?",
-      "small": "New stars, still forming."
+      "big": "That's HOPS 99, a star being born.",
+      "small": "Its jet only shows where it slams into gas and dust."
      }
     ]
    },
@@ -193,7 +216,7 @@
      0.926,
      0.983
     ],
-    "fade_in": 0.6,
+    "fade_in": 0.5,
     "fade_out": 0.6,
     "start": {
      "cx": 0.455,
@@ -203,19 +226,19 @@
     "shots": [
      {
       "type": "drift",
-      "dur": 3.6,
+      "dur": 4.0,
       "to": {
-       "cx": 0.46,
+       "cx": 0.458,
        "cy": 0.575,
-       "w": 0.27
+       "w": 0.28
       }
      },
      {
-      "dur": 4.2,
+      "dur": 3.8,
       "to": {
-       "cx": 0.59,
-       "cy": 0.565,
-       "w": 0.06
+       "cx": 0.44,
+       "cy": 0.725,
+       "w": 0.09
       },
       "ease": [
        0.45,
@@ -226,19 +249,42 @@
      },
      {
       "type": "drift",
-      "dur": 3.0,
+      "dur": 2.2,
       "to": {
-       "cx": 0.592,
-       "cy": 0.566,
-       "w": 0.05
+       "cx": 0.442,
+       "cy": 0.724,
+       "w": 0.082
       }
      },
      {
-      "dur": 4.0,
+      "dur": 3.6,
       "to": {
-       "cx": 0.47,
-       "cy": 0.57,
-       "w": 0.31
+       "cx": 0.8,
+       "cy": 0.815,
+       "w": 0.1
+      },
+      "ease": [
+       0.5,
+       0,
+       0.15,
+       1
+      ]
+     },
+     {
+      "type": "drift",
+      "dur": 2.0,
+      "to": {
+       "cx": 0.801,
+       "cy": 0.814,
+       "w": 0.092
+      }
+     },
+     {
+      "dur": 3.4,
+      "to": {
+       "cx": 0.5,
+       "cy": 0.55,
+       "w": 0.32
       },
       "ease": [
        0.5,
@@ -251,34 +297,42 @@
     "captions": [
      {
       "t": [
-       0.4,
+       0.3,
        4.0
       ],
-      "big": "Why these shapes?",
-      "small": "In the Carina Nebula, young stars blow bubbles in the cloud."
+      "big": "Carina, 7,500 light-years away.",
+      "small": "Young stars blew this bubble in the cloud with their light."
      },
      {
       "t": [
-       4.7,
-       10.3
+       4.6,
+       9.8
       ],
-      "big": "Light carves the cloud.",
-      "small": "Radiation eats away the dust and leaves pillars and fingers behind."
+      "big": "Remember Webb's Cosmic Cliffs?",
+      "small": "They are a small ridge on this bubble's lower edge."
      },
      {
       "t": [
-       10.9,
-       14.3
+       10.4,
+       15.4
       ],
-      "big": "All of it is real.",
-      "small": "First images from NASA's Roman Space Telescope, December 2026."
+      "big": "The Little Jewel Box.",
+      "small": "A cluster of young stars. The brightest are supergiants."
+     },
+     {
+      "t": [
+       15.8,
+       19.0
+      ],
+      "big": "Over 2 million stars.",
+      "small": "Roman took this in nine hours. Older telescopes would need over a month."
      }
     ]
    },
    {
     "card": {
      "x": 72,
-     "y": 640,
+     "y": 600,
      "lines": [
       [
        "Zoom in",
@@ -301,14 +355,24 @@
        0
       ],
       [
-       "afrikabombaataa.github.io/nebula",
+       "More stories on the site:",
        44,
        [
         150,
         150,
         146
        ],
-       36
+       40
+      ],
+      [
+       "afrikabombaataa.github.io/nebula",
+       44,
+       [
+        214,
+        214,
+        210
+       ],
+       8
       ],
       [
        "Images: NASA, STScI, Caltech/IPAC",
@@ -318,7 +382,7 @@
         111,
         108
        ],
-       120
+       110
       ]
      ]
     },
@@ -329,31 +393,35 @@
   "contact": [
    [
     0,
-    1.5
+    1.2
    ],
    [
     0,
-    4.5
+    5.0
    ],
    [
     0,
-    9.0
+    8.5
    ],
    [
     0,
-    14.0
+    12.5
    ],
    [
     0,
-    19.5
+    17.0
    ],
    [
     0,
-    24.5
+    21.5
    ],
    [
     0,
-    29.5
+    26.0
+   ],
+   [
+    0,
+    31.0
    ],
    [
     1,
@@ -361,11 +429,15 @@
    ],
    [
     1,
-    7.0
+    8.5
    ],
    [
     1,
-    12.5
+    14.0
+   ],
+   [
+    1,
+    17.5
    ],
    [
     2,
