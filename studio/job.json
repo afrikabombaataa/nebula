@@ -1,7 +1,29 @@
 {
-  "previews": ["orion", "carina"],
-  "stills": [
-    {"image": "orion", "cx": 0.5, "cy": 0.5, "w": 1.0, "out": "test_orion_whole.jpg"},
-    {"image": "orion", "cx": 0.5, "cy": 0.5, "w": 0.02, "out": "test_orion_deep.jpg"}
-  ]
+  "render": {
+    "image": "orion",
+    "W": 1080, "H": 1920, "fps": 30,
+    "out": "orion_short.mp4",
+    "start": {"cx": 0.53, "cy": 0.5, "w": 0.5},
+    "shots": [
+      {"type": "drift", "dur": 1.2, "to": {"cx": 0.529, "cy": 0.499, "w": 0.46}},
+      {"dur": 6.3, "to": {"cx": 0.526, "cy": 0.495, "w": 0.045}, "ease": [0.32, 0, 0.15, 1]},
+      {"type": "drift", "dur": 2.5, "to": {"cx": 0.5265, "cy": 0.4975, "w": 0.036}},
+      {"dur": 5.0, "to": {"cx": 0.531, "cy": 0.418, "w": 0.032}, "ease": [0.55, 0, 0.2, 1]},
+      {"type": "drift", "dur": 2.3, "to": {"cx": 0.5305, "cy": 0.417, "w": 0.028}},
+      {"dur": 5.5, "to": {"cx": 0.600, "cy": 0.323, "w": 0.022}, "ease": [0.55, 0, 0.2, 1]},
+      {"type": "drift", "dur": 2.2, "to": {"cx": 0.6005, "cy": 0.3225, "w": 0.0195}},
+      {"dur": 5.5, "to": {"cx": 0.5, "cy": 0.5, "w": 1.0}, "ease": [0.5, 0, 0.1, 1]},
+      {"type": "drift", "dur": 1.5, "to": {"cx": 0.5, "cy": 0.5, "w": 0.97}}
+    ],
+    "fade": [31.0, 32.0],
+    "endcard_dur": 3.5,
+    "endcard_fade": 0.8,
+    "endcard": {
+      "size": 54,
+      "lines": [["Zoom in yourself", [233, 233, 230]], ["afrikabombaataa.github.io/nebula", [138, 138, 134]]],
+      "credit": "Image: NASA, STScI, Caltech/IPAC"
+    },
+    "contact": [0.0, 3.0, 5.0, 7.5, 10.0, 12.5, 14.8, 17.0, 20.5, 22.5, 24.7, 27.0, 29.5, 31.5],
+    "stills_only": true
+  }
 }
