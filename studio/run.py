@@ -160,17 +160,16 @@ def camera(shots, start, aspect):
 # ---------- end card ----------
 
 def endcard(spec, W, H):
+    """Text stacked from y; each line: [text, size, [r, g, b], gap_before]."""
     from PIL import Image, ImageDraw, ImageFont
     img = Image.new("RGB", (W, H), (5, 5, 5))
     d = ImageDraw.Draw(img)
-    big = ImageFont.truetype(str(FONT_DIR / "NimbusSans-Regular.otf"), spec.get("size", 64))
-    small = ImageFont.truetype(str(FONT_DIR / "NimbusSans-Regular.otf"), 30)
-    x = spec.get("x", 72)
-    y = spec.get("y", int(H * 0.44))
-    lh = int(spec.get("size", 64) * 1.08)
-    for i, (text, col) in enumerate(spec["lines"]):
-        d.text((x, y + i * lh), text, font=big, fill=tuple(col))
-    d.text((x, H - 150), spec.get("credit", ""), font=small, fill=(111, 111, 108))
+    x, y = spec.get("x", 72), spec.get("y", int(H * 0.36))
+    for text, size, col, gap in spec["lines"]:
+        f = ImageFont.truetype(str(FONT_DIR / "NimbusSans-Regular.otf"), size)
+        y += gap
+        d.text((x, y), text, font=f, fill=tuple(col))
+        y += int(size * 1.02)
     return img
 
 
