@@ -1,24 +1,34 @@
-# Nebula
+# Orion and Carina at full resolution
 
-Zoomable first images from NASA's Nancy Grace Roman Space Telescope (Orion, Carina).
-Images: NASA, STScI, Caltech/IPAC.
+![Orion Nebula seen by NASA's Roman Space Telescope](assets/preview.jpg)
 
-The page loads only the tiles that are on screen, so a multi-gigapixel image opens on a phone.
+**[Open the zoomable images](https://afrikabombaataa.github.io/nebula/)**
 
-## How it builds
+The first images from NASA's Nancy Grace Roman Space Telescope are too big for any screen.
+Orion is 55,320 × 57,844 pixels, Carina 45,680 × 28,406. This page loads only the part
+you are looking at, so both open on a phone.
 
-GitHub Actions (`.github/workflows/site.yml`) downloads the images from science.nasa.gov,
-cuts them into Deep Zoom tiles with libvips and publishes the site to GitHub Pages.
+Images: NASA, STScI, Caltech/IPAC. Released December 7, 2026.
 
-- No secrets: full resolution (default), tiles live on GitHub Pages: 631 MB, 23,421 files (limit 1 GB, soft bandwidth limit 100 GB/month).
-- With R2 secrets: tiles live in Cloudflare R2 (free egress), for heavy traffic.
+## How it works
 
-## Full resolution via Cloudflare R2
+- GitHub Actions (`.github/workflows/site.yml`) downloads the 100% files from science.nasa.gov
+  and cuts them into a Deep Zoom pyramid with libvips: 23,421 tiles, 631 MB.
+- [OpenSeadragon](https://openseadragon.github.io) shows the tiles. Only the visible ones load.
+- The `studio` branch renders the vertical video from the same files.
 
-Secrets (Settings → Secrets and variables → Actions → Secrets):
-`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`
+## Run it yourself
 
-Variables (same page → Variables):
-`R2_PUBLIC_URL` (public bucket URL), optional `R2_BUCKET` (default `nebula-tiles`)
+```
+pip install "pyvips[binary]"
+python scripts/tiles.py 100 build      # or 25 / 50 for a lighter test
+```
 
-Then Actions → Site → Run workflow.
+Then serve `index.html`, `assets/` and `build/` (as `tiles/`) from one folder.
+
+## More traffic than GitHub Pages allows
+
+GitHub Pages has a soft limit of 100 GB of traffic a month. The workflow can put the tiles
+into Cloudflare R2 instead (no traffic fees). Add the secrets `R2_ACCOUNT_ID`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and the variable `R2_PUBLIC_URL`, then run the
+Site workflow again.
