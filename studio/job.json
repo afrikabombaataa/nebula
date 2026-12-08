@@ -1,0 +1,7 @@
+{
+  "previews": ["orion", "carina"],
+  "stills": [
+    {"image": "orion", "cx": 0.5, "cy": 0.5, "w": 1.0, "out": "test_orion_whole.jpg"},
+    {"image": "orion", "cx": 0.5, "cy": 0.5, "w": 0.02, "out": "test_orion_deep.jpg"}
+  ]
+}
