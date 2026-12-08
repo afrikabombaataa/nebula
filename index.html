@@ -43,10 +43,11 @@
     top: 0; display: flex; justify-content: space-between; align-items: baseline;
     padding-top: max(var(--pad), env(safe-area-inset-top));
   }
-  .bottom {
-    bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px 48px;
-    padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
-  }
+  .bottom { bottom: 0; padding-bottom: max(var(--pad), env(safe-area-inset-bottom)); }
+  .fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 1s var(--ease); }
+  .fold-in { min-height: 0; overflow: hidden; }
+  .content { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px 48px; padding-bottom: 20px; }
+  .corner { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 
   .mask { display: block; overflow: hidden; padding-bottom: .06em; }
   .in { display: block; transform: translateY(105%); transition: transform 1.3s var(--ease); }
@@ -66,6 +67,26 @@
   .ready .ui.d1 { transition-delay: .08s; }
   .ready .ui.d2 { transition-delay: .16s; }
 
+  /* folded: text sinks into its masks, the rows close, only the plus stays */
+  .collapsed .fold { grid-template-rows: 0fr; transition: grid-template-rows .8s var(--ease) .18s; }
+  .collapsed #title .in, .collapsed #lead .in { transform: translateY(105%); transition: transform .45s cubic-bezier(.7, 0, .84, 0); }
+  .collapsed .ui { opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .35s ease, transform .5s ease; }
+  .collapsed .ui.keep { opacity: 1; transform: none; pointer-events: auto; }
+
+  #more {
+    position: relative; width: 36px; height: 36px; margin-left: -2px; border-radius: 50%;
+    border: 1px solid rgba(233, 233, 230, .75); flex: none;
+    filter: drop-shadow(0 0 8px rgba(0, 0, 0, .5));
+    transform: rotate(45deg); transition: transform .7s var(--ease), border-color .4s var(--ease);
+  }
+  #more::before, #more::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 13px; height: 1px;
+    background: var(--ink); transform: translate(-50%, -50%);
+  }
+  #more::after { transform: translate(-50%, -50%) rotate(90deg); }
+  #more:hover { border-color: var(--ink); }
+  .collapsed #more { transform: none; }
+
   #tabs { display: flex; gap: 22px; }
   #tabs button, #chapters button { padding: 4px 0; opacity: .42; transition: opacity .5s var(--ease); }
   #tabs button:hover, #chapters button:hover { opacity: .75; }
@@ -75,7 +96,6 @@
   #fs { padding: 4px 0; opacity: .7; transition: opacity .4s var(--ease); }
   #fs:hover { opacity: 1; }
 
-  .side { display: flex; flex-direction: column; align-items: flex-end; gap: 22px; }
   #chapters { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
   .meta { display: flex; gap: 20px; align-items: baseline; white-space: nowrap; }
   #hint { opacity: .6; transition: opacity .8s var(--ease); }
@@ -84,19 +104,17 @@
   #credit:hover { opacity: .9; }
 
   @media (max-width: 760px) {
-    .bottom { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-    .side { align-items: stretch; gap: 14px; }
+    .content { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 16px; }
     #chapters {
       flex-direction: row; gap: 18px; overflow-x: auto; scrollbar-width: none;
       margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad);
     }
     #chapters::-webkit-scrollbar { display: none; }
     #chapters button { white-space: nowrap; }
-    .meta { justify-content: space-between; }
     #lead { margin-top: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #v, .in, .ui, #hint { transition: none !important; }
+    #v, .in, .ui, #hint, .fold, #more { transition: none !important; }
   }
 </style>
 </head>
@@ -109,12 +127,15 @@
 </header>
 
 <footer class="bar bottom">
-  <div>
-    <h1 id="title" class="mask"><span class="in"></span></h1>
-    <p id="lead" class="mask"><span class="in"></span></p>
-  </div>
-  <div class="side">
+  <div class="fold"><div class="fold-in"><div class="content">
+    <div>
+      <h1 id="title" class="mask"><span class="in"></span></h1>
+      <p id="lead" class="mask"><span class="in"></span></p>
+    </div>
     <nav id="chapters" class="ui d1" aria-label="Places in the image"></nav>
+  </div></div></div>
+  <div class="corner">
+    <button id="more" class="ui keep d2" aria-expanded="true" aria-label="Hide captions"></button>
     <div class="meta ui d2">
       <span id="hint" class="mono"></span>
       <a id="credit" href="https://science.nasa.gov/mission/roman-space-telescope/" target="_blank" rel="noopener">NASA, STScI, Caltech/IPAC</a>
@@ -131,7 +152,7 @@ const CONTENT = {
     lead: 'A cloud where stars are born. Roman took all of it in eleven hours, in eight frames. 3.2 billion pixels, every one of them here.',
     page: 'https://science.nasa.gov/asset/roman/orion-nebula/',
     intro: { cx: 0.526, cy: 0.495, w: 0.05 },
-    home: { cx: 0.52, cy: 0.5, zoom: 0.86 },
+    home: { cx: 0.52, cy: 0.5, zoom: 0.8 },
     places: [
       { name: 'Heart', cx: 0.526, cy: 0.495, w: 0.05,
         text: 'The Trapezium. A handful of young, hot stars that light most of the nebula.' },
@@ -267,12 +288,34 @@ const CONTENT = {
   // ----- hint, fullscreen -----
   const hint = $('hint');
   hint.textContent = touch ? 'Pinch to zoom' : 'Scroll to zoom';
-  let touched = false;
+  let touched = false, gestureAt = -1e9;
   function interacted() {
     stopFlight();
     if (!touched) { touched = true; setTimeout(() => hint.classList.add('gone'), 600); }
   }
   ['canvas-press', 'canvas-scroll', 'canvas-pinch', 'canvas-drag', 'canvas-key'].forEach((e) => viewer.addHandler(e, interacted));
+  // a zoom gesture of the person (not one of our flights)
+  ['canvas-scroll', 'canvas-pinch', 'canvas-double-click', 'canvas-key'].forEach((e) =>
+    viewer.addHandler(e, () => { gestureAt = performance.now(); }));
+
+  // ----- fold: captions sink away while you zoom in, the plus brings them back -----
+  const more = $('more');
+  let collapsed = false, autoFolded = false;
+  function fold(v, auto = false) {
+    if (v === collapsed) return;
+    collapsed = v; autoFolded = v && auto;
+    body.classList.toggle('collapsed', v);
+    more.setAttribute('aria-expanded', String(!v));
+    more.setAttribute('aria-label', v ? 'Show captions' : 'Hide captions');
+  }
+  more.addEventListener('click', () => fold(!collapsed));
+  const homeZoom = () => 1 / toVp(home()).w;
+  viewer.addHandler('zoom', (e) => {
+    if (!body.classList.contains('ready') || performance.now() - gestureAt > 900) return;
+    const z = e.zoom / homeZoom();
+    if (z > 1.15 && !collapsed) fold(true, true);
+    else if (z < 1.04 && collapsed && autoFolded) fold(false);
+  });
 
   const fs = $('fs');
   const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
@@ -316,13 +359,15 @@ const CONTENT = {
     const c = CONTENT[currentName];
     if (i === place && i >= 0) return;
     place = i;
+    gestureAt = -1e9;
+    fold(false);
     [...chapters.children].forEach((b, k) => b.setAttribute('aria-current', String(k === i + 1)));
     chapters.children[i + 1].scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
     setText($('lead'), i < 0 ? c.lead : c.places[i].text);
     if (i < 0) flyTo(home());
     else flyTo(c.places[i]);
   }
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && currentName) goPlace(-1); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && currentName) { fold(false); goPlace(-1); } });
 
   function source(m) {
     return { Image: { xmlns: 'http://schemas.microsoft.com/deepzoom/2008', Url: m.url, Format: m.format,
@@ -347,6 +392,7 @@ const CONTENT = {
     [...tabs.children].forEach((b) => b.setAttribute('aria-current', String(b.dataset.name === name)));
     document.title = `${c.title} — Roman Space Telescope`;
 
+    fold(false);
     if (!wasFirst) { body.classList.add('switching'); await new Promise((r) => setTimeout(r, reduce ? 0 : 600)); }
     setText($('title'), c.title);
     setText($('lead'), c.lead);
