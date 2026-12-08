@@ -249,9 +249,6 @@ def main():
     (OUT / "job.json").write_text(json.dumps(job, indent=2))
 
 
-if __name__ == "__main__":
-    main()
-
 
 # ---------- film: scenes with captions, kept inside the clean part of the mosaic ----------
 
@@ -436,3 +433,7 @@ def probe(names):
         lines.append(line)
         dest.unlink()
     (OUT / "probe.txt").write_text("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main()
