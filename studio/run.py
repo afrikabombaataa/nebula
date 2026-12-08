@@ -166,7 +166,7 @@ def endcard(spec, W, H):
     d = ImageDraw.Draw(img)
     x, y = spec.get("x", 72), spec.get("y", int(H * 0.36))
     for text, size, col, gap in spec["lines"]:
-        f = ImageFont.truetype(str(FONT_DIR / "NimbusSans-Regular.otf"), size)
+        f = font(size)
         y += gap
         d.text((x, y), text, font=f, fill=tuple(col))
         y += int(size * 1.02)
@@ -240,10 +240,199 @@ def main():
         previews(job["previews"])
     if job.get("stills"):
         stills(job["stills"])
+    if job.get("probe"):
+        probe(job["probe"])
     if job.get("render"):
         render(job["render"])
+    if job.get("film"):
+        film(job["film"])
     (OUT / "job.json").write_text(json.dumps(job, indent=2))
 
 
 if __name__ == "__main__":
     main()
+
+
+# ---------- film: scenes with captions, kept inside the clean part of the mosaic ----------
+
+def font(size):
+    from PIL import ImageFont
+    for p in (FONT_DIR / "NimbusSans-Regular.otf",
+              pathlib.Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")):
+        if p.exists():
+            return ImageFont.truetype(str(p), size)
+    raise SystemExit("no font")
+
+
+def wrap(text, f, maxw):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        test = (cur + " " + w).strip()
+        if f.getlength(test) <= maxw or not cur:
+            cur = test
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def caption_layers(cap, st):
+    """Each line as (rgba array, x, y): text with a soft dark halo for legibility."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    out, y = [], st["y"]
+    blocks = [(cap.get("big"), st["big"], st["ink"], 1.06)]
+    if cap.get("small"):
+        blocks.append((cap["small"], st["small"], st["ash"], 1.28))
+    for bi, (text, size, col, lh) in enumerate(blocks):
+        if not text:
+            continue
+        if bi == 1:
+            y += st["gap"]
+        f = font(size)
+        for line in wrap(text, f, st["maxw"]):
+            pad = 40
+            w = int(f.getlength(line)) + 2 * pad
+            h = int(size * 1.35) + 2 * pad
+            mask = Image.new("L", (w, h), 0)
+            ImageDraw.Draw(mask).text((pad, pad), line, font=f, fill=255)
+            halo = mask.filter(ImageFilter.GaussianBlur(st.get("halo", 16)))
+            m = np.asarray(mask, np.float32) / 255
+            hl = np.asarray(halo, np.float32) / 255 * st.get("halo_alpha", .5)
+            a = np.clip(m + hl * (1 - m), 0, 1)
+            rgb = np.zeros((h, w, 3), np.float32)
+            rgb[:] = np.array(col, np.float32) * (m / np.maximum(a, 1e-4))[..., None]
+            out.append((np.dstack([rgb, a]), st["x"] - pad, y - pad))
+            y += int(size * lh)
+    return out
+
+
+def ease_out(p):
+    return 1 - (1 - p) ** 4
+
+
+def film(spec):
+    import numpy as np
+    W, H, fps = spec["W"], spec["H"], spec.get("fps", 30)
+    st = spec["captions"]
+    scrim = np.zeros((H, 1, 1), np.float32)
+    sh = st.get("scrim_h", 1000)
+    yy = np.arange(sh, dtype=np.float32) / sh
+    scrim[:sh, 0, 0] = st.get("scrim", .45) * (1 - yy) ** 1.6
+    parts = []
+    contact = spec.get("contact", [])
+
+    for si, sc in enumerate(spec["scenes"]):
+        caps = [(c, caption_layers(c, st)) for c in sc.get("captions", [])]
+        if "card" in sc:
+            card = np.asarray(endcard(sc["card"], W, H), np.float32)
+            dur = sc["dur"]
+            def base(t, card=card):
+                return card.copy()
+            fade_in, fade_out = sc.get("fade_in", .8), 0
+        else:
+            src = Source(sc["image"])
+            aspect = src.H / src.W
+            at, dur = camera(sc["shots"], sc["start"], aspect)
+            x0, y0, x1, y1 = sc["safe"]
+
+            def base(t, src=src, at=at, aspect=aspect, x0=x0, y0=y0, x1=x1, y1=y1):
+                cx, cy, w = at(t)
+                w = min(w, x1 - x0, (y1 - y0) * aspect * W / H)
+                hf = w * H / W / aspect
+                cx = min(max(cx, x0 + w / 2), x1 - w / 2)
+                cy = min(max(cy, y0 + hf / 2), y1 - hf / 2)
+                fr = src.frame(W, H, cx, cy, w)
+                return np.ndarray(buffer=fr.write_to_memory(), dtype=np.uint8,
+                                  shape=[H, W, 3]).astype(np.float32)
+            fade_in, fade_out = sc.get("fade_in", 0), sc.get("fade_out", 0)
+
+        def compose(t):
+            img = base(t)
+            draws, vis = [], 0.0
+            for c, layers in caps:
+                t0, t1 = c["t"]
+                if t < t0 - .05 or t > t1 + .05:
+                    continue
+                out_k = 1 - min(1, max(0, (t - (t1 - .4)) / .4))
+                for li, (lay, lx, ly) in enumerate(layers):
+                    p = min(1, max(0, (t - t0 - li * .1) / .8))
+                    e = ease_out(p) * out_k
+                    if e > 0:
+                        vis = max(vis, e)
+                        draws.append((lay, lx, ly + int(round((1 - ease_out(p)) * 34)), e))
+            if vis > 0:
+                img *= 1 - scrim * vis
+            for lay, xA, yA, e in draws:
+                hh, ww = lay.shape[:2]
+                ya, yb = max(0, yA), min(H, yA + hh)
+                xa, xb = max(0, xA), min(W, xA + ww)
+                if yb <= ya or xb <= xa:
+                    continue
+                sub = lay[ya - yA:yb - yA, xa - xA:xb - xA]
+                a = sub[..., 3:4] * e
+                img[ya:yb, xa:xb] = img[ya:yb, xa:xb] * (1 - a) + sub[..., :3] * a
+            k = 1.0
+            if fade_in and t < fade_in:
+                k = min(k, t / fade_in)
+            if fade_out and t > dur - fade_out:
+                k = min(k, max(0, (dur - t) / fade_out))
+            if k < 1:
+                img *= k
+            return np.clip(img, 0, 255).astype(np.uint8)
+
+        for (ci, ct) in contact:
+            if ci == si:
+                pyvips.Image.new_from_memory(compose(ct).tobytes(), W, H, 3, "uchar") \
+                    .write_to_file(str(OUT / f"s{si}_t{ct:05.1f}.jpg[Q=88]"))
+        if spec.get("stills_only"):
+            continue
+
+        tmp, fin = OUT / f"_scene{si}.tmp.mp4", OUT / f"_scene{si}.mp4"
+        ff = subprocess.Popen([
+            "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+            "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
+            "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+            "-r", str(fps), str(tmp)], stdin=subprocess.PIPE)
+        n, t0 = int(round(dur * fps)), time.time()
+        for i in range(n):
+            ff.stdin.write(compose(i / fps).tobytes())
+            if i % 90 == 0:
+                print(f"scene {si}: frame {i}/{n}  {time.time() - t0:.0f}s", flush=True)
+        ff.stdin.close()
+        if ff.wait() != 0:
+            raise SystemExit("ffmpeg failed")
+        tmp.rename(fin)
+        parts.append(fin)
+
+    if parts:
+        lst = OUT / "_parts.txt"
+        lst.write_text("".join(f"file '{p.name}'\n" for p in parts))
+        tmp = OUT / f"_{spec['out']}"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+                        "-i", str(lst), "-c", "copy", "-movflags", "+faststart", str(tmp)], check=True)
+        tmp.rename(OUT / spec["out"])
+        for p in parts:
+            p.unlink()
+        lst.unlink()
+        print("film done:", spec["out"], flush=True)
+
+
+def probe(names):
+    lines = []
+    for name in names:
+        url = IMAGES[name]["src"]["100"].get("fallback")
+        if not url:
+            continue
+        dest = WORK / f"_{name}_probe.tif"
+        download(url, dest)
+        im = pyvips.Image.new_from_file(str(dest))
+        jpg = IMAGES[name]["src"]["100"]["size"]
+        line = (f"{name}: print TIF {im.width} x {im.height}, {im.bands} bands, {im.format}, "
+                f"{dest.stat().st_size / 1e9:.2f} GB; 100% JPEG used for tiles {jpg[0]} x {jpg[1]}")
+        print(line, flush=True)
+        lines.append(line)
+        dest.unlink()
+    (OUT / "probe.txt").write_text("\n".join(lines) + "\n")

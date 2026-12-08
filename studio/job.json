@@ -1,31 +1,381 @@
 {
-  "render": {
+ "probe": [
+  "orion",
+  "carina"
+ ],
+ "film": {
+  "W": 1080,
+  "H": 1920,
+  "fps": 30,
+  "out": "nebula_short_v2.mp4",
+  "captions": {
+   "x": 72,
+   "y": 250,
+   "maxw": 900,
+   "gap": 28,
+   "big": 72,
+   "small": 44,
+   "ink": [
+    241,
+    241,
+    237
+   ],
+   "ash": [
+    206,
+    206,
+    201
+   ],
+   "halo": 18,
+   "halo_alpha": 0.6,
+   "scrim": 0.5,
+   "scrim_h": 1050
+  },
+  "scenes": [
+   {
     "image": "orion",
-    "W": 1080, "H": 1920, "fps": 30,
-    "out": "orion_short.mp4",
-    "start": {"cx": 0.53, "cy": 0.5, "w": 0.44},
-    "shots": [
-      {"type": "drift", "dur": 1.0, "to": {"cx": 0.529, "cy": 0.499, "w": 0.41}},
-      {"dur": 5.5, "to": {"cx": 0.526, "cy": 0.495, "w": 0.05}, "ease": [0.3, 0, 0.15, 1]},
-      {"type": "drift", "dur": 1.5, "to": {"cx": 0.5263, "cy": 0.4962, "w": 0.042}},
-      {"dur": 4.5, "to": {"cx": 0.531, "cy": 0.418, "w": 0.032}, "ease": [0.55, 0, 0.2, 1]},
-      {"type": "drift", "dur": 2.0, "to": {"cx": 0.5306, "cy": 0.4172, "w": 0.028}},
-      {"dur": 5.0, "to": {"cx": 0.600, "cy": 0.323, "w": 0.024}, "ease": [0.55, 0, 0.2, 1]},
-      {"type": "drift", "dur": 3.5, "to": {"cx": 0.6006, "cy": 0.3224, "w": 0.0195}},
-      {"dur": 5.5, "to": {"cx": 0.5, "cy": 0.5, "w": 1.0}, "ease": [0.5, 0, 0.1, 1]},
-      {"type": "drift", "dur": 1.5, "to": {"cx": 0.5, "cy": 0.5, "w": 0.97}}
+    "safe": [
+     0.035,
+     0.086,
+     0.965,
+     0.913
     ],
-    "fade": [29.0, 30.0],
-    "endcard_dur": 3.5,
-    "endcard_fade": 0.8,
-    "endcard": {
-      "x": 72, "y": 640,
-      "lines": [
-        ["Zoom in", 112, [233, 233, 230], 0],
-        ["yourself", 112, [233, 233, 230], 0],
-        ["afrikabombaataa.github.io/nebula", 44, [150, 150, 146], 36],
-        ["Image: NASA, STScI, Caltech/IPAC", 28, [111, 111, 108], 120]
+    "fade_out": 0.6,
+    "start": {
+     "cx": 0.52,
+     "cy": 0.4975,
+     "w": 0.48
+    },
+    "shots": [
+     {
+      "type": "drift",
+      "dur": 2.4,
+      "to": {
+       "cx": 0.522,
+       "cy": 0.497,
+       "w": 0.44
+      }
+     },
+     {
+      "dur": 5.4,
+      "to": {
+       "cx": 0.526,
+       "cy": 0.495,
+       "w": 0.05
+      },
+      "ease": [
+       0.3,
+       0,
+       0.15,
+       1
       ]
-    }
-  }
+     },
+     {
+      "type": "drift",
+      "dur": 3.0,
+      "to": {
+       "cx": 0.5263,
+       "cy": 0.4962,
+       "w": 0.042
+      }
+     },
+     {
+      "dur": 4.4,
+      "to": {
+       "cx": 0.531,
+       "cy": 0.418,
+       "w": 0.032
+      },
+      "ease": [
+       0.55,
+       0,
+       0.2,
+       1
+      ]
+     },
+     {
+      "type": "drift",
+      "dur": 2.6,
+      "to": {
+       "cx": 0.5306,
+       "cy": 0.4172,
+       "w": 0.028
+      }
+     },
+     {
+      "dur": 4.8,
+      "to": {
+       "cx": 0.6,
+       "cy": 0.323,
+       "w": 0.024
+      },
+      "ease": [
+       0.55,
+       0,
+       0.2,
+       1
+      ]
+     },
+     {
+      "type": "drift",
+      "dur": 3.6,
+      "to": {
+       "cx": 0.6006,
+       "cy": 0.3224,
+       "w": 0.0195
+      }
+     },
+     {
+      "dur": 4.0,
+      "to": {
+       "cx": 0.53,
+       "cy": 0.47,
+       "w": 0.42
+      },
+      "ease": [
+       0.5,
+       0,
+       0.1,
+       1
+      ]
+     }
+    ],
+    "captions": [
+     {
+      "t": [
+       0.15,
+       3.1
+      ],
+      "big": "No screen on Earth can show this image in full."
+     },
+     {
+      "t": [
+       3.4,
+       6.6
+      ],
+      "big": "The Orion Nebula.",
+      "small": "Let's fly in."
+     },
+     {
+      "t": [
+       7.2,
+       11.2
+      ],
+      "big": "Why does a nebula glow?",
+      "small": "A few young, hot stars light up the gas around them."
+     },
+     {
+      "t": [
+       12.2,
+       16.9
+      ],
+      "big": "Why the dark streaks?",
+      "small": "Dust. It blocks the light from behind."
+     },
+     {
+      "t": [
+       17.5,
+       21.8
+      ],
+      "big": "How do we see through it?",
+      "small": "Roman sees in infrared, and infrared passes through dust."
+     },
+     {
+      "t": [
+       22.3,
+       26.6
+      ],
+      "big": "What is hiding there?",
+      "small": "New stars, still forming."
+     }
+    ]
+   },
+   {
+    "image": "carina",
+    "safe": [
+     0.075,
+     0.015,
+     0.926,
+     0.983
+    ],
+    "fade_in": 0.6,
+    "fade_out": 0.6,
+    "start": {
+     "cx": 0.455,
+     "cy": 0.575,
+     "w": 0.3
+    },
+    "shots": [
+     {
+      "type": "drift",
+      "dur": 3.6,
+      "to": {
+       "cx": 0.46,
+       "cy": 0.575,
+       "w": 0.27
+      }
+     },
+     {
+      "dur": 4.2,
+      "to": {
+       "cx": 0.59,
+       "cy": 0.565,
+       "w": 0.06
+      },
+      "ease": [
+       0.45,
+       0,
+       0.15,
+       1
+      ]
+     },
+     {
+      "type": "drift",
+      "dur": 3.0,
+      "to": {
+       "cx": 0.592,
+       "cy": 0.566,
+       "w": 0.05
+      }
+     },
+     {
+      "dur": 4.0,
+      "to": {
+       "cx": 0.47,
+       "cy": 0.57,
+       "w": 0.31
+      },
+      "ease": [
+       0.5,
+       0,
+       0.1,
+       1
+      ]
+     }
+    ],
+    "captions": [
+     {
+      "t": [
+       0.4,
+       4.0
+      ],
+      "big": "Why these shapes?",
+      "small": "In the Carina Nebula, young stars blow bubbles in the cloud."
+     },
+     {
+      "t": [
+       4.7,
+       10.3
+      ],
+      "big": "Light carves the cloud.",
+      "small": "Radiation eats away the dust and leaves pillars and fingers behind."
+     },
+     {
+      "t": [
+       10.9,
+       14.3
+      ],
+      "big": "All of it is real.",
+      "small": "First images from NASA's Roman Space Telescope, December 2026."
+     }
+    ]
+   },
+   {
+    "card": {
+     "x": 72,
+     "y": 640,
+     "lines": [
+      [
+       "Zoom in",
+       112,
+       [
+        233,
+        233,
+        230
+       ],
+       0
+      ],
+      [
+       "yourself",
+       112,
+       [
+        233,
+        233,
+        230
+       ],
+       0
+      ],
+      [
+       "afrikabombaataa.github.io/nebula",
+       44,
+       [
+        150,
+        150,
+        146
+       ],
+       36
+      ],
+      [
+       "Images: NASA, STScI, Caltech/IPAC",
+       28,
+       [
+        111,
+        111,
+        108
+       ],
+       120
+      ]
+     ]
+    },
+    "dur": 3.5,
+    "fade_in": 0.8
+   }
+  ],
+  "contact": [
+   [
+    0,
+    1.5
+   ],
+   [
+    0,
+    4.5
+   ],
+   [
+    0,
+    9.0
+   ],
+   [
+    0,
+    14.0
+   ],
+   [
+    0,
+    19.5
+   ],
+   [
+    0,
+    24.5
+   ],
+   [
+    0,
+    29.5
+   ],
+   [
+    1,
+    2.0
+   ],
+   [
+    1,
+    7.0
+   ],
+   [
+    1,
+    12.5
+   ],
+   [
+    2,
+    2.5
+   ]
+  ],
+  "stills_only": false
+ }
 }

@@ -32,7 +32,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: work/*.tif
-          key: pyramids-${{ hashFiles('images.json') }}
+          key: pyramids-v2-${{ hashFiles('images.json') }}
 
       - name: Run job
         run: python studio/run.py
