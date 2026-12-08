@@ -40,6 +40,8 @@ jobs:
       - name: Publish to the renders branch
         run: |
           cd out
+          # GitHub refuses files over 100 MB: split big videos, join with cat
+          find . -maxdepth 1 -type f -size +95M | while read f; do split -b 90M -d "$f" "$f.part"; rm "$f"; done
           ls -la
           git init -q
           git checkout -q -b renders
