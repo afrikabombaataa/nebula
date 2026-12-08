@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#050505">
 <link rel="icon" href="data:,">
 <meta property="og:title" content="Nebulae — Roman Space Telescope">
-<meta property="og:description" content="3.2 billion pixels of the Orion Nebula. Zoom in.">
+<meta property="og:description" content="3.2 billion pixels of the Orion Nebula and 2 million stars of Carina. Zoom in.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://afrikabombaataa.github.io/nebula/">
 <meta property="og:image" content="https://afrikabombaataa.github.io/nebula/assets/og.jpg">
@@ -155,13 +155,15 @@
 const CONTENT = {
   orion: {
     title: 'Orion Nebula',
-    lead: 'A cloud where stars are born. Roman took all of it in eleven hours, in eight frames. 3.2 billion pixels, every one of them here.',
+    lead: 'A cloud where stars are born, 1,500 light-years away. Roman shot it as a bonus, in a gap in its test schedule: eleven hours, eight frames, 3.2 billion pixels. Somewhere in here is a spiral galaxy nobody had catalogued.',
     page: 'https://science.nasa.gov/asset/roman/orion-nebula/',
     intro: { cx: 0.526, cy: 0.495, w: 0.05 },
     home: { cx: 0.52, cy: 0.5, zoom: 0.8 },
     places: [
       { name: 'Heart', cx: 0.526, cy: 0.495, w: 0.05,
-        text: 'The Trapezium. A handful of young, hot stars that light most of the nebula.' },
+        text: 'The Trapezium. A handful of young, hot stars light most of the nebula, and their winds carved the bowl below.' },
+      { name: 'HOPS 99', cx: 0.7565, cy: 0.3272, w: 0.03,
+        text: 'A star being born. Its jet stays invisible until it slams into the gas and dust around it. Then it glows red.' },
       { name: 'M43', cx: 0.531, cy: 0.418, w: 0.045,
         text: 'A small nebula around a single young star, cut off from the main cloud by a lane of dust.' },
       { name: 'Nursery', cx: 0.6, cy: 0.335, w: 0.11,
@@ -172,17 +174,21 @@ const CONTENT = {
   },
   carina: {
     title: 'Carina Nebula',
-    lead: 'Part of the Carina complex, where massive stars shape the cloud that made them. A billion-pixel mosaic, taken in nine hours.',
+    lead: 'Part of the Carina complex, 7,500 light-years away. Over 2 million stars in one billion-pixel mosaic. Roman took it in nine hours; older telescopes would need more than a month.',
     page: 'https://science.nasa.gov/asset/roman/carina-nebula-complex/',
     intro: { cx: 0.455, cy: 0.575, w: 0.14 },
     home: { cx: 0.5, cy: 0.52, zoom: 0.84 },
     places: [
       { name: 'Bubble', cx: 0.455, cy: 0.575, w: 0.36,
-        text: 'Hot young stars of the cluster NGC 3324 have blown a hollow in the cloud.' },
+        text: 'Gum 31. Young stars of the cluster NGC 3324 carved this hollow in the cloud with their radiation.' },
+      { name: 'Cosmic Cliffs', cx: 0.44, cy: 0.72, w: 0.09,
+        text: 'Webb made them famous in 2022. Here they are just a small ridge on the lower edge of the bubble.' },
       { name: 'Edge', cx: 0.59, cy: 0.565, w: 0.08,
         text: 'Where the bubble meets the cloud. Radiation eats into the gas and leaves dark fingers of dust.' },
       { name: 'Pillar', cx: 0.25, cy: 0.62, w: 0.1,
-        text: 'A column of dust and gas, dense enough to hold out against the light. For now.' }
+        text: 'A column of dust and gas, dense enough to hold out against the light. For now.' },
+      { name: 'Jewel Box', cx: 0.80, cy: 0.815, w: 0.1,
+        text: 'NGC 3293, the Little Jewel Box. Its brightest stars are blue supergiants. The 12 spikes come from the struts that hold the telescope’s second mirror.' }
     ]
   }
 };
