@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      RES: ${{ inputs.res || vars.RES || '50' }}
+      RES: ${{ inputs.res || vars.RES || '100' }}
       REBUILD: ${{ inputs.rebuild || false }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET: ${{ vars.R2_BUCKET || 'nebula-tiles' }}
