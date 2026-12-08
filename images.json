@@ -1,0 +1,40 @@
+{
+  "orion": {
+    "title": "Orion",
+    "page": "https://science.nasa.gov/asset/roman/orion-nebula/",
+    "src": {
+      "25": {
+        "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/25-Res.jpg",
+        "size": [13830, 14461]
+      },
+      "50": {
+        "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/50-Res.jpg",
+        "size": [27660, 28922]
+      },
+      "100": {
+        "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/100.jpeg",
+        "size": [55320, 57844],
+        "fallback": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/Full-Res-For-Print.tif"
+      }
+    }
+  },
+  "carina": {
+    "title": "Carina",
+    "page": "https://science.nasa.gov/asset/roman/carina-nebula-complex/",
+    "src": {
+      "25": {
+        "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/25-Res.jpg",
+        "size": [11420, 7102]
+      },
+      "50": {
+        "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/50-Res.jpg",
+        "size": [22840, 14203]
+      },
+      "100": {
+        "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/100.jpg",
+        "size": [45680, 28406],
+        "fallback": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/Full-Res-For-Print.tif"
+      }
+    }
+  }
+}
