@@ -1,0 +1,219 @@
+{
+  "short": {
+    "W": 1080,
+    "H": 1920,
+    "fps": 30,
+    "out": "nebula_short_v8.mp4",
+    "lift": 0.25,
+    "type_step": 0.06,
+    "intro_hold": 5.85,
+    "scenes": [
+      {
+        "image": "orion",
+        "title": "Orion",
+        "safe": [
+          0.035,
+          0.086,
+          0.965,
+          0.913
+        ],
+        "next": "Next: Carina \u2192",
+        "intro": {
+          "cx": 0.526,
+          "cy": 0.495,
+          "w": 0.05
+        },
+        "stops": [
+          {
+            "name": "Whole",
+            "cx": 0.52,
+            "cy": 0.4975,
+            "w": 0.48,
+            "lift": 0,
+            "drift": 0.95,
+            "text": "No screen on Earth can show this image in full. 3.2 billion pixels.",
+            "hold": 2.6
+          },
+          {
+            "name": "Heart",
+            "cx": 0.526,
+            "cy": 0.495,
+            "w": 0.05,
+            "text": "The Trapezium. A few young, hot stars light up the whole nebula.",
+            "fly": 3.0
+          },
+          {
+            "name": "HOPS 99",
+            "cx": 0.7565,
+            "cy": 0.3272,
+            "w": 0.03,
+            "text": "A star being born. Its jet stays invisible until it slams into gas and dust. Then it glows red.",
+            "hold": 3.5
+          },
+          {
+            "name": "M43",
+            "cx": 0.531,
+            "cy": 0.418,
+            "w": 0.045,
+            "text": "De Mairan\u2019s Nebula. A small cloud around a single young star, cut off by a lane of dust."
+          },
+          {
+            "name": "Nursery",
+            "cx": 0.6,
+            "cy": 0.335,
+            "w": 0.08,
+            "text": "Dust hides newborn stars. Roman sees in infrared, which passes straight through it."
+          },
+          {
+            "name": "Running Man",
+            "cx": 0.69,
+            "cy": 0.19,
+            "w": 0.2,
+            "text": "The Running Man. Here dust does not glow: it reflects the light of nearby stars."
+          }
+        ]
+      },
+      {
+        "image": "carina",
+        "title": "Carina",
+        "safe": [
+          0.075,
+          0.015,
+          0.926,
+          0.983
+        ],
+        "stops": [
+          {
+            "name": "Whole",
+            "cx": 0.5,
+            "cy": 0.5,
+            "w": 0.335,
+            "lift": 0,
+            "drift": 0.96,
+            "text": "Carina, 7,500 light-years away. More than 2 million stars, shot in nine hours. Older telescopes would need over a month.",
+            "hold": 3.4
+          },
+          {
+            "name": "Bubble",
+            "cx": 0.455,
+            "cy": 0.575,
+            "w": 0.2,
+            "text": "Gum 31. Young stars carved this hollow in the cloud with their light."
+          },
+          {
+            "name": "Cosmic Cliffs",
+            "cx": 0.44,
+            "cy": 0.72,
+            "w": 0.09,
+            "text": "Remember Webb\u2019s Cosmic Cliffs? Here they are a small ridge on the bubble\u2019s lower edge."
+          },
+          {
+            "name": "Edge",
+            "cx": 0.59,
+            "cy": 0.565,
+            "w": 0.08,
+            "text": "The rim of the bubble. Radiation eats into the gas and leaves dark fingers of dust."
+          },
+          {
+            "name": "Pillar",
+            "cx": 0.25,
+            "cy": 0.62,
+            "w": 0.1,
+            "text": "A column of dust and gas, dense enough to hold out against the light. For now."
+          },
+          {
+            "name": "Jewel Box",
+            "cx": 0.8,
+            "cy": 0.815,
+            "w": 0.1,
+            "text": "The Little Jewel Box. Its brightest stars are blue supergiants.",
+            "hold": 3.3
+          }
+        ],
+        "next": "Next: Orion \u2192"
+      }
+    ],
+    "card": {
+      "dur": 5.0,
+      "step": 0.09,
+      "lines": [
+        [
+          "The full image.",
+          40,
+          [
+            236,
+            236,
+            232
+          ],
+          0
+        ],
+        [
+          "Every pixel.",
+          40,
+          [
+            140,
+            140,
+            136
+          ],
+          0
+        ],
+        [
+          "An interactive map at full resolution,",
+          17,
+          [
+            206,
+            206,
+            201
+          ],
+          22
+        ],
+        [
+          "with more details:",
+          17,
+          [
+            206,
+            206,
+            201
+          ],
+          0
+        ],
+        [
+          "nebula.vessel7.com",
+          17,
+          [
+            240,
+            240,
+            236
+          ],
+          8
+        ],
+        [
+          "Images: NASA, STScI, Caltech/IPAC",
+          11,
+          [
+            111,
+            111,
+            108
+          ],
+          44
+        ]
+      ]
+    },
+    "contact": [
+      18.5,
+      24.5,
+      30.5,
+      36.0,
+      41.5,
+      47.5,
+      54.0,
+      60.0,
+      65.5,
+      71.0,
+      77.0
+    ],
+    "stills_only": false,
+    "fly": 2.7,
+    "hold": 3.0
+  }
+}

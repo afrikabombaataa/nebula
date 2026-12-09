@@ -1,0 +1,199 @@
+{
+ "step": 0.06,
+ "scenes": [
+  {
+   "name": "orion",
+   "title": "Orion",
+   "t0": 0.0,
+   "out": 42.95,
+   "reveal": 7.65,
+   "items": [
+    "Whole",
+    "Heart",
+    "HOPS 99",
+    "M43",
+    "Nursery",
+    "Running Man",
+    "Next: Carina \u2192"
+   ],
+   "stops": [
+    {
+     "t": 0.0,
+     "item": 0,
+     "text": "No screen on Earth can show this image in full. 3.2 billion pixels.",
+     "type": 9.55,
+     "clear": 13.65
+    },
+    {
+     "t": 13.65,
+     "item": 1,
+     "text": "The Trapezium. A few young, hot stars light up the whole nebula.",
+     "type": 16.15,
+     "clear": 19.65
+    },
+    {
+     "t": 19.65,
+     "item": 2,
+     "text": "A star being born. Its jet stays invisible until it slams into gas and dust. Then it glows red.",
+     "type": 21.85,
+     "clear": 25.85
+    },
+    {
+     "t": 25.85,
+     "item": 3,
+     "text": "De Mairan\u2019s Nebula. A small cloud around a single young star, cut off by a lane of dust.",
+     "type": 28.05,
+     "clear": 31.55
+    },
+    {
+     "t": 31.55,
+     "item": 4,
+     "text": "Dust hides newborn stars. Roman sees in infrared, which passes straight through it.",
+     "type": 33.75,
+     "clear": 37.25
+    },
+    {
+     "t": 37.25,
+     "item": 5,
+     "text": "The Running Man. Here dust does not glow: it reflects the light of nearby stars.",
+     "type": 39.45,
+     "clear": 42.95
+    },
+    {
+     "t": 42.95,
+     "item": 6,
+     "text": null
+    }
+   ]
+  },
+  {
+   "name": "carina",
+   "title": "Carina",
+   "t0": 43.65,
+   "out": 78.45,
+   "reveal": 43.7,
+   "items": [
+    "Whole",
+    "Bubble",
+    "Cosmic Cliffs",
+    "Edge",
+    "Pillar",
+    "Jewel Box",
+    "Next: Orion \u2192"
+   ],
+   "stops": [
+    {
+     "t": 43.65,
+     "item": 0,
+     "text": "Carina, 7,500 light-years away. More than 2 million stars, shot in nine hours. Older telescopes would need over a month.",
+     "type": 44.55,
+     "clear": 49.65
+    },
+    {
+     "t": 49.65,
+     "item": 1,
+     "text": "Gum 31. Young stars carved this hollow in the cloud with their light.",
+     "type": 51.85,
+     "clear": 55.35
+    },
+    {
+     "t": 55.35,
+     "item": 2,
+     "text": "Remember Webb\u2019s Cosmic Cliffs? Here they are a small ridge on the bubble\u2019s lower edge.",
+     "type": 57.55,
+     "clear": 61.05
+    },
+    {
+     "t": 61.05,
+     "item": 3,
+     "text": "The rim of the bubble. Radiation eats into the gas and leaves dark fingers of dust.",
+     "type": 63.25,
+     "clear": 66.75
+    },
+    {
+     "t": 66.75,
+     "item": 4,
+     "text": "A column of dust and gas, dense enough to hold out against the light. For now.",
+     "type": 68.95,
+     "clear": 72.45
+    },
+    {
+     "t": 72.45,
+     "item": 5,
+     "text": "The Little Jewel Box. Its brightest stars are blue supergiants.",
+     "type": 74.65,
+     "clear": 78.45
+    }
+   ]
+  }
+ ],
+ "ready": 7.6499999999999995,
+ "uiOut": 78.35,
+ "card": {
+  "t": 78.95,
+  "type": 79.2,
+  "step": 0.09,
+  "lines": [
+   [
+    "The full image.",
+    40,
+    [
+     236,
+     236,
+     232
+    ],
+    0
+   ],
+   [
+    "Every pixel.",
+    40,
+    [
+     140,
+     140,
+     136
+    ],
+    0
+   ],
+   [
+    "An interactive map at full resolution,",
+    17,
+    [
+     206,
+     206,
+     201
+    ],
+    22
+   ],
+   [
+    "with more details:",
+    17,
+    [
+     206,
+     206,
+     201
+    ],
+    0
+   ],
+   [
+    "nebula.vessel7.com",
+    17,
+    [
+     240,
+     240,
+     236
+    ],
+    8
+   ],
+   [
+    "Images: NASA, STScI, Caltech/IPAC",
+    11,
+    [
+     111,
+     111,
+     108
+    ],
+    44
+   ]
+  ]
+ }
+}
