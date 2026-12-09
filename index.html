@@ -43,16 +43,20 @@
   .switching #v { opacity: 0; transition-duration: .6s; }
 
   /* the top line, the caption and the dial are white in difference: dark over bright cloud, light over dark sky */
-  .blend { mix-blend-mode: difference; color: #fff; }
-  /* Difference hides white over mid-grey. So each blended layer has a twin in overlay, letter for letter, and the
-     page reads the tone behind every word: where it is grey, the word leaves the difference layer and shows in
-     the overlay twin, in black: still blended with the picture, now dark over the grey. Nothing around the letters. */
-  .halo { mix-blend-mode: overlay; color: transparent; pointer-events: none !important; }
-  .halo * { color: transparent !important; pointer-events: none !important; }
-  .blend .w { opacity: calc(1 - var(--g, 0)); transition: opacity .45s var(--ease); }
-  .halo .w { color: rgba(0, 0, 0, var(--g, 0)) !important; transition: color .45s var(--ease); }
-  .top.blend button, .top.blend a { color: rgba(255, 255, 255, calc(1 - var(--g, 0))); transition: opacity .5s var(--ease), color .45s var(--ease); }
-  .top.halo button, .top.halo a { color: rgba(0, 0, 0, var(--g, 0)) !important; transition: opacity .5s var(--ease), color .45s var(--ease); }
+  /* The top line, the caption and the dial are four stacked copies, blended like layers in an editor, so the
+     browser recomputes them with the picture every frame, by itself:
+       s. grey in saturation: under the letters the picture loses its colour, only its tone is left;
+       0. white in difference: that tone turns negative;
+       1. grey 3/5 in colour burn, 2. grey 2/3 in colour dodge: together they stretch the negative fivefold round
+          its middle. Under the letters the result is clamp(3 - 5 × tone): dark sky gives white letters, bright
+          cloud black ones, and mid-grey cloud no longer leaves them grey: a few points either side, they go light or dark.
+     Only copy 0 takes the hand; the others let it through. */
+  .fx { --c: 255, 255, 255; color: rgb(var(--c)); }
+  .fx.xs { mix-blend-mode: saturation; --c: 128, 128, 128; }
+  .fx.x0 { mix-blend-mode: difference; }
+  .fx.x1 { mix-blend-mode: color-burn; --c: 153, 153, 153; }
+  .fx.x2 { mix-blend-mode: color-dodge; --c: 170, 170, 170; }
+  .fx.xs, .fx.x1, .fx.x2, .fx.xs *, .fx.x1 *, .fx.x2 * { pointer-events: none !important; }
 
   /* ---------- top line: image switch, credit, full screen ---------- */
   .top {
@@ -83,9 +87,9 @@
   .cap { bottom: calc(max(var(--pad), env(safe-area-inset-bottom)) + var(--pill)); padding-bottom: var(--gap); pointer-events: none; }
   .lead {
     padding: 0 var(--dial) 0 18px; font-weight: 400; font-size: 14px; line-height: 21px; letter-spacing: -0.003em;
-    color: rgba(255, 255, 255, .74);
+    color: rgba(var(--c), .86);
   }
-  .lead .k { font-weight: 500; color: #fff; }
+  .lead .k { font-weight: 500; color: rgb(var(--c)); }
   /* each line rises out of its own mask, one after another; leaving, they sink back the same way */
   .lead .ln { display: block; overflow: hidden; }
   .lead .li { display: block; white-space: nowrap; transform: translateY(105%); transition: transform .7s var(--ease); }
@@ -102,10 +106,6 @@
   .dialbox svg { display: block; overflow: visible; }
   .dialbox line { stroke: currentColor; stroke-width: 1; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
   .dialbox line.mj { opacity: 1; } .dialbox line.mn { opacity: .75; }
-  .blend .dialbox svg { opacity: calc(1 - var(--g, 0)); transition: opacity .45s var(--ease); }
-  .halo .dialbox svg { opacity: var(--g, 0); transition: opacity .45s var(--ease); }
-  .halo .dialbox line { stroke: #000 !important; }
-  .halo .dialbox path { fill: #000; }
   #dial:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 
   /* ---------- the strip: a rounded glass capsule; the chosen place stands in the middle, chevrons either side ---------- */
@@ -161,23 +161,24 @@
 <body>
 <div id="v" aria-label="Zoomable image"></div>
 
-<header class="top halo" id="topHalo" aria-hidden="true"></header>
-<header class="top blend" id="top">
+<header class="top fx xs" id="topS" aria-hidden="true"></header>
+<header class="top fx x0" id="top">
   <nav id="tabs" class="tabs ui" aria-label="Images"></nav>
   <div class="side ui d1">
     <a id="credit" class="credit" href="https://science.nasa.gov/mission/roman-space-telescope/" target="_blank" rel="noopener">NASA, STScI, Caltech/IPAC</a>
     <button id="fs" class="fs mono" hidden>Full screen</button>
   </div>
 </header>
+<header class="top fx x1" id="top1" aria-hidden="true"></header>
+<header class="top fx x2" id="top2" aria-hidden="true"></header>
 
-<div class="cap halo ui" aria-hidden="true">
-  <p class="lead" id="leadHalo"></p>
-  <div class="dialbox" id="dialHalo"></div>
-</div>
-<div class="cap blend ui" id="cap">
+<div class="cap fx xs ui" aria-hidden="true"><p class="lead" id="leadS"></p><div class="dialbox" id="dialS"></div></div>
+<div class="cap fx x0 ui" id="cap">
   <p class="lead" id="lead" aria-live="polite"></p>
   <div class="dialbox" id="dial" tabindex="0" role="group" aria-label="Dial: the outer ring zooms, the inner ring turns the picture"></div>
 </div>
+<div class="cap fx x1 ui" aria-hidden="true"><p class="lead" id="lead1"></p><div class="dialbox" id="dial1"></div></div>
+<div class="cap fx x2 ui" aria-hidden="true"><p class="lead" id="lead2"></p><div class="dialbox" id="dial2"></div></div>
 
 <div class="pill ui" id="pill" aria-label="Places in the image">
   <div class="strip" id="strip"><nav class="track" id="chapters" aria-label="Places"></nav></div>
@@ -244,7 +245,7 @@ const CONTENT = {
   ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 
   // ----- caption: cut into lines; lines sink into their masks one after another, then the new ones rise -----
-  const leadEl = $('lead'), leads = [leadEl, $('leadHalo')];
+  const leadEl = $('lead'), leads = [leadEl, $('leadS'), $('lead1'), $('lead2')];
   let capTok = [], swapId = 0, capReady = false;
   const words = (s, k) => s.split(/\s+/).filter(Boolean).map((w) => ({ w, k }));
   const tokens = (key, text) => [...words(key, true), ...words(text, false)];
@@ -259,7 +260,6 @@ const CONTENT = {
     const html = rows.map((r) => `<span class="ln"><span class="li">${
       r.map((t) => `<span class="w${t.k ? ' k' : ''}">${esc(t.w)}</span>`).join(' ')}</span></span>`).join('');
     leads.forEach((l) => { l.innerHTML = html; });
-    if (window.__guard) window.__guard();
   }
   function enter() {
     leads.forEach((l) => l.querySelectorAll('.li').forEach((s, i) => { s.style.transitionDelay = reduce ? '0s' : `${i * 0.06}s`; }));
@@ -295,9 +295,9 @@ const CONTENT = {
   }
   const names = Object.keys(CONTENT).filter((n) => tiles[n]);
 
-  // the 2D drawer: the page reads the picture's tones from it (tiles from another host would need CORS for that)
+  const crossOrigin = names.some((n) => new URL(tiles[n].url, location.href).origin !== location.origin);
   const viewer = OpenSeadragon({
-    drawer: 'canvas',
+    ...(crossOrigin ? { drawer: 'canvas' } : {}),
     element: $('v'),
     prefixUrl: 'assets/images/',
     showNavigationControl: false,
@@ -376,13 +376,14 @@ const CONTENT = {
   function interacted() { stopFlight(); touched = true; }
   ['canvas-press', 'canvas-scroll', 'canvas-pinch', 'canvas-drag', 'canvas-key'].forEach((e) => viewer.addHandler(e, interacted));
 
-  // the top line's dark copy follows the line itself
+  // the top line's copies follow the line itself
   function syncTop() {
-    const c = $('top').cloneNode(true);
-    c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
-    c.querySelectorAll('a, button').forEach((e) => { e.setAttribute('tabindex', '-1'); e.removeAttribute('href'); });
-    $('topHalo').replaceChildren(...c.childNodes);
-    if (window.__guard) window.__guard();
+    ['topS', 'top1', 'top2'].forEach((id) => {
+      const c = $('top').cloneNode(true);
+      c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+      c.querySelectorAll('a, button').forEach((e) => { e.setAttribute('tabindex', '-1'); e.removeAttribute('href'); });
+      $(id).replaceChildren(...c.childNodes);
+    });
   }
 
   // ----- fullscreen -----
@@ -439,7 +440,7 @@ const CONTENT = {
       <defs><clipPath id="${id}"><path d="M1.5 1.5H-400V-400H1.5Z"/></clipPath></defs>
       <g clip-path="url(#${id})"><g class="go">${to}</g><g class="gi">${ti}</g></g>
       <path d="M${-R0 - 6} -3.2l5 3.2l-5 3.2z" fill="currentColor"/><path d="M${-R1 - 7} -3.2l5 3.2l-5 3.2z" fill="currentColor"/></svg>`;
-    dial.innerHTML = svg('dialc'); $('dialHalo').innerHTML = svg('dialh');
+    dial.innerHTML = svg('dialc'); ['S', '1', '2'].forEach((k) => { $('dial' + k).innerHTML = svg('dialc' + k); });
   }
   const gO = document.querySelectorAll('.dialbox .go'), gI = document.querySelectorAll('.dialbox .gi');
   const RG = {
@@ -544,53 +545,6 @@ const CONTENT = {
     if (!d) return; e.preventDefault(); e.stopPropagation(); interacted(); if (k === 'o') zoomRange();
     settle(k, (q.tgt != null ? q.tgt : Math.round(q.a / q.step) * q.step) + d * q.step);
   });
-
-  // ----- grey guard: read the picture behind each word; over grey, the word turns to black overlay -----
-  const probe = document.createElement('canvas'), pctx = probe.getContext('2d', { willReadFrequently: true });
-  const PS = 1 / 6;               // the picture is read at a sixth of the screen's size: enough for a word
-  let probeOk = true, gT = 0, gLast = 0;
-  // tone behind a word (0 dark, 1 bright) -> difference (0) or black overlay (1). Never half of each: half and half
-  // is weak in both. White in difference stands L - (1 - L) off its ground, black in overlay min(L, 1 - L): overlay
-  // wins between a third and two thirds. A little slack at the edges keeps a word from flickering as the picture moves.
-  const grey = (L, was) => (was ? L >= .31 && L <= .69 : L >= .35 && L <= .64) ? 1 : 0;
-  const setG = (els, L) => {
-    const g = grey(L, els[0] && els[0].style.getPropertyValue('--g') === '1');
-    els.forEach((e) => e && e.style.setProperty('--g', String(g)));
-  };
-  function guard() {
-    gT = 0; gLast = performance.now();
-    const src = viewer.drawer && viewer.drawer.canvas;
-    if (!probeOk || !src || !src.width) return;
-    const w = Math.max(1, Math.round(innerWidth * PS)), h = Math.max(1, Math.round(innerHeight * PS));
-    if (probe.width !== w || probe.height !== h) { probe.width = w; probe.height = h; }
-    let px;
-    try { pctx.clearRect(0, 0, w, h); pctx.drawImage(src, 0, 0, w, h); px = pctx.getImageData(0, 0, w, h).data; }
-    catch (e) { probeOk = false; return; }
-    const tone = (r) => {
-      const x0 = clamp(Math.floor(r.left * PS), 0, w - 1), x1 = clamp(Math.ceil(r.right * PS), x0 + 1, w);
-      const y0 = clamp(Math.floor(r.top * PS), 0, h - 1), y1 = clamp(Math.ceil(r.bottom * PS), y0 + 1, h);
-      let s = 0, n = 0;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; s += .2126 * px[i] + .7152 * px[i + 1] + .0722 * px[i + 2]; n++; }
-      return n ? s / n / 255 : 0;
-    };
-    // a word's tone is half its own, half its line's, so neighbours don't flicker apart
-    const hw = [...leads[1].querySelectorAll('.w')];
-    let wi = 0;
-    leads[0].querySelectorAll('.li').forEach((li) => {
-      const lt = tone(li.getBoundingClientRect());
-      li.querySelectorAll('.w').forEach((e) => setG([e, hw[wi++]], .5 * tone(e.getBoundingClientRect()) + .5 * lt));
-    });
-    const tb = [...$('top').querySelectorAll('button, a')], th = [...$('topHalo').querySelectorAll('button, a')];
-    tb.forEach((e, i) => setG([e, th[i]], tone(e.getBoundingClientRect())));
-    setG([dial, $('dialHalo')], tone(dial.getBoundingClientRect()));
-  }
-  // while the picture moves, a look every 150 ms is enough; once more when it rests
-  const askGuard = () => { if (gT) return; gT = setTimeout(guard, Math.max(0, 150 - (performance.now() - gLast))); };
-  window.__guard = askGuard;
-  viewer.addHandler('update-viewport', askGuard);
-  viewer.addHandler('animation-finish', () => setTimeout(guard, 60));
-  viewer.addHandler('tile-drawn', askGuard);
-  addEventListener('resize', askGuard);
 
   // ----- tabs -----
   const tabs = $('tabs');
