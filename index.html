@@ -69,22 +69,25 @@
     --m-quiet: rgba(233, 233, 230, .36);
     --m-line: rgba(233, 233, 230, .1);
   }
+  /* the page moves as one layer on the graphics card: only its position changes, so a phone never redraws the picture mid-slide */
   #app { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: var(--void);
-    transition: transform .8s var(--slide), border-radius .8s var(--slide), box-shadow .8s var(--slide); }
-  .menu-open #app { transform: translateX(var(--menu)); border-radius: 16px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
+    will-change: transform; transform: translate3d(0, 0, 0); transition: transform .9s var(--slide); }
+  .menu-open #app { transform: translate3d(var(--menu), 0, 0); }
+  #app::before { content: ""; position: absolute; z-index: 60; left: 0; top: 0; bottom: 0; width: 1px; pointer-events: none;
+    background: rgba(255, 255, 255, .12); opacity: 0; transition: opacity .9s var(--slide); }
+  .menu-open #app::before { opacity: 1; }
   #shade { position: absolute; inset: 0; z-index: 50; display: none; cursor: pointer; touch-action: none; }
   .menu-open #shade { display: block; }
-  .dragging-menu #app, .dragging-menu #menu { transition: none !important; }
 
   /* the menu sits a little to the left and comes along with the page, as if pulled out from under it */
   #menu {
     position: fixed; z-index: 0; left: 0; top: 0; bottom: 0; width: var(--menu); overflow-y: auto; overscroll-behavior: contain;
     display: flex; flex-direction: column; background: var(--m-bg); color: var(--m-ink); touch-action: pan-y;
     padding: 0 max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
-    transform: translateX(-22%); visibility: hidden;
-    transition: transform .8s var(--slide), visibility 0s .8s;
+    will-change: transform; transform: translate3d(-22%, 0, 0); visibility: hidden;
+    transition: transform .9s var(--slide), visibility 0s .9s;
   }
-  .menu-open #menu { transform: none; visibility: visible; transition: transform .8s var(--slide); }
+  .menu-open #menu { transform: translate3d(0, 0, 0); visibility: visible; transition: transform .9s var(--slide); }
   /* everything in it shows line by line, top to bottom; on the way out it all fades at once */
   #menu .rv { opacity: 0; transform: translateX(-26px); transition: opacity .3s ease, transform .4s var(--slide); }
   .menu-open #menu .rv { opacity: 1; transform: none;
@@ -878,49 +881,28 @@ const CONTENT = {
   $('menuClose').addEventListener('click', () => setMenu(false));
   $('shade').addEventListener('click', () => { if (!justDragged()) setMenu(false); });
 
-  // drag the page (or the menu) to the left: the page follows the finger; let go past a fifth, or with a flick, and it closes
+  // a touch on the page's strip (or the menu) that sets off to the left is enough: the page goes home by itself
   const app = $('app');
   let md = null, mdAt = -1e9;
   const justDragged = () => performance.now() - mdAt < 350;
-  const mw = () => menu.getBoundingClientRect().width;
-  function dragTo(x) {
-    const W = mw(), p = clamp(x / W, 0, 1);
-    app.style.transform = `translateX(${x.toFixed(1)}px)`;
-    menu.style.transform = `translateX(${(-(1 - p) * 22).toFixed(2)}%)`;
-  }
   function mdDown(e) {
     if (!body.classList.contains('menu-open') || e.button > 0) return;
     if (e.currentTarget === menu && e.pointerType === 'mouse') return;   // a mouse in the menu selects text and clicks links
-    md = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), v: 0, lx: e.clientX, axis: null, el: e.currentTarget };
+    md = { id: e.pointerId, x: e.clientX, y: e.clientY };
   }
   function mdMove(e) {
     if (!md || e.pointerId !== md.id) return;
     const dx = e.clientX - md.x, dy = e.clientY - md.y;
-    if (!md.axis) {
-      if (Math.hypot(dx, dy) < 8) return;
-      md.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-      if (md.axis !== 'x') { md = null; return; }
-      try { md.el.setPointerCapture(e.pointerId); } catch (_) {}
-      body.classList.add('dragging-menu');
-    }
-    const now = performance.now();
-    md.v = .7 * ((e.clientX - md.lx) / Math.max(1, now - md.t)) + .3 * md.v; md.lx = e.clientX; md.t = now;
-    const W = mw(); let x = W + dx; if (x > W) x = W + (x - W) * .25;   // past fully open it gives a little
-    dragTo(Math.max(0, x));
-  }
-  function mdUp(e) {
-    if (!md || e.pointerId !== md.id) return;
-    const dx = e.clientX - md.x, v = md.v; md = null; mdAt = performance.now();
-    body.classList.remove('dragging-menu');
-    void app.offsetWidth;                      // from where the finger left it, the page eases the rest of the way
-    app.style.transform = ''; menu.style.transform = '';
-    if (dx < -mw() * .2 || v < -.3) setMenu(false);
+    if (Math.hypot(dx, dy) < 8) return;
+    const left = Math.abs(dx) > Math.abs(dy) && dx < 0;
+    md = null;
+    if (left) { mdAt = performance.now(); setMenu(false); }
   }
   [$('shade'), menu].forEach((el) => {
     el.addEventListener('pointerdown', mdDown);
     el.addEventListener('pointermove', mdMove);
-    el.addEventListener('pointerup', mdUp);
-    el.addEventListener('pointercancel', mdUp);
+    el.addEventListener('pointerup', () => { md = null; });
+    el.addEventListener('pointercancel', () => { md = null; });
   });
   // the map of the site: each nebula and its places, from the same list the strip uses
   menu.querySelectorAll('.m-places').forEach((ul) => {
