@@ -44,6 +44,22 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
 
   #v { position: fixed; inset: 0; opacity: 0; transition: opacity 1.6s var(--ease); }
   .lit #v { opacity: 1; }
+
+  /* ---------- the preloader: from Earth across Drake's pulsar map to the first picture ---------- */
+  #intro { position: fixed; inset: 0; z-index: 30; }
+  #intro.out { pointer-events: none; }
+  #intro canvas, .m-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* names on the map: each line rises out of its own mask */
+  .ptag { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 13px; line-height: 1.25; font-weight: 500;
+    letter-spacing: -0.01em; color: #fff; will-change: transform; transition: opacity .35s; }
+  .ptag.l { text-align: right; }
+  .ptag > span { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
+  .ptag i { display: block; font-style: normal; transform: translateY(110%); transition: transform 1s var(--ease); }
+  .ptag > span + span i { transition-delay: .07s; }
+  .ptag i.d { color: rgba(255, 255, 255, .5); }
+  .ptag.on i { transform: none; }
+  .ptag.snap i { transition: none; }
+  #intro.out .ptag { opacity: 0; }
   .switching #v { opacity: 0; transition-duration: .6s; }
 
   /* the dial blends with the picture: dark over bright cloud, light over dark sky; the top line and the caption are plain white */
@@ -116,6 +132,11 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
   .m-fs { margin-top: 14px; font-size: 14px; padding: 9px 14px; border: 1px solid var(--m-quiet); border-radius: 999px; color: var(--m-ink); }
   .m-fs:hover { border-color: var(--m-ink); }
   .m-foot { margin-top: auto; padding-top: 40px; font-size: 14px; font-weight: 400; color: var(--m-quiet); }
+  /* running text keeps a tenth of its width clear on the right */
+  .m-lead, .m-sec > p, .m-foot { padding-right: 10%; }
+  .m-map { position: relative; margin: 14px 0 12px; }
+  .m-map .ptag { font-size: 12px; color: var(--m-ink); padding: 0; }
+  .m-map .ptag i.d { color: var(--m-text); }
 
   /* plus and minus: the button turns half round while its upright bar lies down on the other one; back again on closing.
      The minus in the menu arrives as a plus and turns into a minus in view. */
@@ -248,12 +269,189 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><canvas></canvas>
+  <span class="ptag up" id="iE"><span><i>Earth</i></span></span>
+  <span class="ptag" id="iT"><span><i></i></span><span><i class="d"></i></span></span>
+</div>
+<script>
+// Frank Drake's pulsar map (Pioneer 10/11, Voyager): the Sun in the middle, the galactic centre to the right,
+// galactic longitude growing anticlockwise. Shared by the preloader and the menu.
+window.PMAP = (() => {
+  // longitude, relative distance (galactic centre = 100), period in units of the hydrogen line, written in binary
+  const PULSARS = [
+    [343, 27, 1178486506], [311, 2, 374101871], [302, 56, 551117432], [265, 15, 126726823], [231, 1, 359455043],
+    [198, 2, 753751947], [186, 18, 47057538], [183, 11, 5320116676], [145, 7, 1014906390], [97, 10, 764842161],
+    [68, 3, 792520205], [52, 40, 509549854], [45, 1, 321746104], [16, 4, 550675372],
+  ];
+  // pulsar lines are conventional, as on the plaque; the galactic centre (26,000 light-years) and the nebulae share one true scale
+  const GC = 1.6, LY = GC / 26000, STEP = 0.0135, rad = Math.PI / 180;
+  const dir = (l) => [Math.cos(l * rad), -Math.sin(l * rad)];
+  const NEB = { orion: { l: 209.0, d: 1500 * LY, name: 'Orion Nebula', far: '1,500 light-years' },
+                carina: { l: 287.7, d: 7500 * LY, name: 'Carina Nebula', far: '7,500 light-years' } };
+  for (const k in NEB) { const [x, y] = dir(NEB[k].l); NEB[k].x = x * NEB[k].d; NEB[k].y = y * NEB[k].d; }
+  const lines = PULSARS.map(([l, d, p]) => {
+    const len = 0.6 + 0.4 * Math.sqrt(d / 56), bits = p.toString(2);
+    return { l, len, bits, code: len * 0.97 - bits.length * STEP };
+  }).concat([{ l: 0, len: GC, bits: '' }], Object.values(NEB).map((n) => ({ l: n.l, len: n.d, bits: '' })))
+    .sort((a, b) => a.l - b.l);   // drawn as one sweep, anticlockwise from the line to the centre
+  function bez(x1, y1, x2, y2) {
+    const f = (a, b, t) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+    return (x) => {
+      if (x <= 0) return 0; if (x >= 1) return 1;
+      let lo = 0, hi = 1, t = x;
+      for (let i = 0; i < 24; i++) { t = (lo + hi) / 2; if (f(x1, x2, t) < x) lo = t; else hi = t; }
+      return f(y1, y2, t);
+    };
+  }
+  const hair = () => ((devicePixelRatio || 1) >= 2 ? 0.75 : 1);
+  // the grey map; grow(line, i) tells how far each line is drawn, 0..1
+  function map(c, X, Y, S, grow, style) {
+    const sp = STEP * S, th = Math.max(1.8, Math.min(3.5, sp * 0.75)), dz = Math.min(2.2, sp * 0.28);
+    c.strokeStyle = style; c.lineWidth = hair(); c.lineCap = 'butt'; c.beginPath();
+    lines.forEach((o, i) => {
+      const g = grow(o, i); if (g <= 0) return;
+      const cur = g * o.len, [ux, uy] = dir(o.l), nx = -uy, ny = ux;
+      const stem = Math.min(cur, o.bits ? o.code - STEP : o.len);
+      c.moveTo(X(0), Y(0)); c.lineTo(X(ux * stem), Y(uy * stem));
+      for (let k = 0; k < o.bits.length; k++) {
+        const r = o.code + k * STEP; if (r > cur) break;
+        const px = X(ux * r), py = Y(uy * r);
+        if (o.bits[k] === '1') { c.moveTo(px - nx * th, py - ny * th); c.lineTo(px + nx * th, py + ny * th); }
+        else { c.moveTo(px - ux * dz, py - uy * dz); c.lineTo(px + ux * dz, py + uy * dz); }
+      }
+      if (o.bits && cur > o.len * 0.97) { const a = o.len * 0.97 + STEP / 2; c.moveTo(X(ux * a), Y(uy * a)); c.lineTo(X(ux * cur), Y(uy * cur)); }
+    });
+    c.stroke();
+  }
+  // the way from Earth to a nebula, filled to f
+  function way(c, X, Y, n, f, style) {
+    if (f <= 0) return;
+    c.strokeStyle = style; c.lineWidth = 1.25; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(n.x * f), Y(n.y * f)); c.stroke();
+  }
+  const eOut = bez(.16, 1, .3, 1);
+  function ring(c, x, y, p, rMax, rgb) {
+    if (p <= 0 || p >= 1) return;
+    c.strokeStyle = `rgba(${rgb}, ${0.55 * (1 - p) * (1 - p)})`; c.lineWidth = 1;
+    c.beginPath(); c.arc(x, y, 3 + eOut(p) * rMax, 0, Math.PI * 2); c.stroke();
+  }
+  function dot(c, x, y, s, r, style) { if (s <= 0) return; c.fillStyle = style; c.beginPath(); c.arc(x, y, r * s, 0, Math.PI * 2); c.fill(); }
+  // a name beside its point: to the left, to the right, or above and to the right
+  function tag(el, x, y) {
+    const w = el.offsetWidth, h = el.offsetHeight, up = el.classList.contains('up'), l = el.classList.contains('l');
+    const lx = up ? x + 8 : l ? x - 11 - w : x + 11, ly = up ? y - h - 3 : y - h / 2;
+    el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
+  }
+  const prog = (t, t0, d) => Math.max(0, Math.min(1, (t - t0) / d));
+  return { NEB, lines, bez, map, way, ring, dot, tag, prog, eOut };
+})();
+
+// The preloader: Earth pulses, the map draws itself, a white line runs to the first picture, and we dive into it.
+window.INTRO = (() => {
+  const el = document.getElementById('intro');
+  let ok = false, go;
+  const api = { dive: new Promise((r) => { go = r; }), ready() { ok = true; } };
+  if (!el) { go(); return api; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); go(); return api; }
+  setTimeout(() => { ok = true; }, 12000);   // never hold the page for long, whatever happens to the picture
+
+  const P = PMAP, key = location.hash.slice(1) === 'carina' ? 'carina' : 'orion', N = P.NEB[key];
+  const tE = document.getElementById('iE'), tN = document.getElementById('iT');
+  const [iName, iFar] = tN.querySelectorAll('i');
+  iName.textContent = N.name; iFar.textContent = N.far;
+  tN.classList.toggle('l', N.x < 0);
+  const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
+  const T = { stars: 1.0, dot: 0.3, ring: 0.45, period: 2.2, map: 0.5, stagger: 0.03, grow: 1.0, gc: 1.3, earth: 0.75,
+    cam: 1.55, camd: 1.75, fill: 1.75, filld: 1.4, hold: 3.8, dive: 1.3 };
+  const arrive = T.fill + T.filld;
+  const eGrow = P.bez(.2, .7, .2, 1), eCam = P.bez(.6, 0, .2, 1), eFill = P.bez(.55, 0, .25, 1), eCen = P.bez(.3, 0, .2, 1);
+  const smooth = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, prog = P.prog, eOut = P.eOut;
+
+  let W, H, dpr, Lp, Zn, stars = [];
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 3); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    Lp = Math.min(W / 2 - 20, H / 2 - 20) / 0.9;
+    Zn = 0.36 * Math.min(W, H) / (N.d * Lp);
+    // a quiet sky: mostly faint stars, a few brighter ones
+    let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    stars = Array.from({ length: Math.round(W * H / 2300) }, () => { const b = rnd(); return { x: rnd() * W, y: rnd() * H, a: 0.1 + 0.55 * b ** 6, r: 0.4 + 0.75 * b ** 9 }; });
+  }
+  size(); addEventListener('resize', size);
+
+  const plan = (t) => {
+    const k = eCam(prog(t, T.cam, T.camd)), z0 = lerp(0.94, 1, eOut(prog(t, 0, T.cam)));
+    return { x: N.x * 0.55 * k, y: N.y * 0.55 * k, z: Math.exp(lerp(Math.log(z0), Math.log(Zn), k)) };
+  };
+  let start = performance.now(), diveAt = null, from = null, skip = false;
+  const shown = {};
+  el.addEventListener('pointerdown', () => { skip = true; });
+
+  function frame() {
+    const t = (performance.now() - start) / 1000;
+    if (diveAt === null && ok && (t >= T.hold || skip)) { diveAt = t; from = plan(t); el.classList.add('out'); go(); }
+    let cam = plan(t), fade = 1, bg = 1, zr = 1;
+    if (diveAt !== null) {
+      const k = prog(t, diveAt, T.dive);
+      if (k >= 1) { el.remove(); removeEventListener('resize', size); return; }
+      // the nebula glides to the middle of the screen while everything opens out around it
+      const kc = eCen(k), z = from.z * Math.exp(Math.log(40) * k ** 1.6), Sd = z * Lp;
+      const fx = lerp(W / 2 + (N.x - from.x) * from.z * Lp, W / 2, kc), fy = lerp(H / 2 + (N.y - from.y) * from.z * Lp, H / 2, kc);
+      cam = { x: N.x - (fx - W / 2) / Sd, y: N.y - (fy - H / 2) / Sd, z };
+      zr = z / from.z;
+      fade = 1 - smooth(prog(t, diveAt + 0.3, 0.95));
+      bg = 1 - smooth(prog(t, diveAt + 0.4, 0.9));
+    }
+    const S = cam.z * Lp, X = (x) => W / 2 + (x - cam.x) * S, Y = (y) => H / 2 + (y - cam.y) * S;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = 1; ctx.fillStyle = `rgba(5, 5, 5, ${bg})`; ctx.fillRect(0, 0, W, H);
+
+    // the sky drifts a little with the camera, and streams outward when we dive
+    const sa = eOut(prog(t, 0, T.stars)) * fade;
+    if (sa > 0) {
+      const fx = diveAt === null ? W / 2 : X(N.x), fy = diveAt === null ? H / 2 : Y(N.y), m = cam.z ** 0.06 * zr ** 0.45;
+      ctx.fillStyle = '#fff';
+      for (const st of stars) {
+        const x = fx + (st.x - W / 2) * m, y = fy + (st.y - H / 2) * m;
+        if (x < -2 || y < -2 || x > W + 2 || y > H + 2) continue;
+        ctx.globalAlpha = st.a * sa; ctx.beginPath(); ctx.arc(x, y, st.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = fade;
+    P.map(ctx, X, Y, S, (o, i) => eGrow(prog(t, T.map + i * T.stagger, o.l === 0 ? T.gc : T.grow)), 'rgba(233, 233, 230, .3)');
+    P.way(ctx, X, Y, N, eFill(prog(t, T.fill, T.filld)), 'rgba(255, 255, 255, .95)');
+    if (t > T.ring) P.ring(ctx, X(0), Y(0), ((t - T.ring) / T.period) % 1, 18, '255, 255, 255');
+    P.ring(ctx, X(N.x), Y(N.y), prog(t, arrive, 1.4), 20, '255, 255, 255');
+    // if the picture is still on its way, the nebula keeps answering Earth
+    if (diveAt === null && t > arrive + 1.4) P.ring(ctx, X(N.x), Y(N.y), ((t - arrive - 1.4) / T.period) % 1, 14, '255, 255, 255');
+    P.dot(ctx, X(0), Y(0), eOut(prog(t, T.dot, 0.6)), 2.75, '#fff');
+    P.dot(ctx, X(N.x), Y(N.y), eOut(prog(t, arrive, 0.45)), 2.5, '#fff');
+    ctx.globalAlpha = 1;
+
+    P.tag(tE, X(0), Y(0)); P.tag(tN, X(N.x), Y(N.y));
+    if (!shown.e && t >= T.earth) { shown.e = true; tE.classList.add('on'); }
+    if (!shown.n && t >= arrive + 0.05) { shown.n = true; tN.classList.add('on'); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return api;
+})();
+</script>
 <nav id="menu" aria-label="About this site" inert>
   <div class="m-top"><b>Nebulae</b><button class="plus" id="menuClose" type="button" aria-label="Close the menu"></button></div>
   <p class="m-lead">On December 7, 2026, NASA released the first images from its Nancy Grace Roman Space Telescope. NASA says no screen on Earth can show them in full. This site can, piece by piece: it loads only the part you are looking at.</p>
   <section class="m-sec">
     <h2>The telescope</h2>
     <p>Roman launched on August 30 and is still being tested; full science begins by January 1, 2027. It sees in infrared, through dust that hides stars from ordinary telescopes, and takes in a wide field at once.</p>
+  </section>
+  <section class="m-sec">
+    <h2>Where they are</h2>
+    <div class="m-map" id="mMap"><canvas aria-hidden="true"></canvas>
+      <span class="ptag up" data-k="E"><span><i>Earth</i></span></span>
+      <button class="ptag l" type="button" data-k="orion" data-go="orion" data-i="-1"><span><i>Orion Nebula</i></span><span><i class="d">1,500 light-years</i></span></button>
+      <button class="ptag" type="button" data-k="carina" data-go="carina" data-i="-1"><span><i>Carina Nebula</i></span><span><i class="d">7,500 light-years</i></span></button>
+    </div>
+    <p>Frank Drake’s pulsar map, the one Pioneer and Voyager carry: 14 pulsars point to the Sun, each period written in binary along its line. The long line runs to the center of the galaxy.</p>
   </section>
   <section class="m-sec">
     <h2><button type="button" data-go="orion" data-i="-1">Orion Nebula</button></h2>
@@ -429,6 +627,7 @@ const CONTENT = {
   try { tiles = await (await fetch('tiles.json', { cache: 'no-cache' })).json(); }
   catch (e) { tiles = null; }
   if (!tiles) {
+    INTRO.ready();
     capReady = true; setCaption(words('The images did not load. Try again in a minute.', false));
     $('pill').hidden = true; $('dial').hidden = true; body.classList.add('ready');
     return;
@@ -858,7 +1057,8 @@ const CONTENT = {
     const end = home(), target = pending; pending = null;
     const start = wasFirst ? { ...c.intro } : { ...end, w: end.w * 0.72 };
     setView(toVp(reduce ? end : start));
-    await loaded(wasFirst ? 2600 : 1600);
+    await loaded(wasFirst ? 6000 : 1600);
+    if (wasFirst) { INTRO.ready(); await INTRO.dive; }   // the preloader dives into the picture; it comes up under it
 
     body.classList.remove('switching');
     body.classList.add('lit');
@@ -866,15 +1066,56 @@ const CONTENT = {
       body.classList.add('ready');
       capReady = true; enter();
       if (revealPlaces) { revealPlaces(); revealPlaces = null; }
-    }, reduce ? 0 : 2400);
+    }, reduce ? 0 : 1800);
     if (target != null && target >= 0 && !wasFirst) { goPlace(target, true); return; }
     await flyTo(end, wasFirst ? { duration: 5200, ease: [0.35, 0, 0.08, 1] } : { duration: 2600, ease: [0.3, 0, 0.1, 1] });
   }
+
+  // ----- the map in the menu: the same pulsar map with both nebulae; it draws itself each time the menu opens -----
+  const mMap = $('mMap'), mCv = mMap.querySelector('canvas'), mCtx = mCv.getContext('2d'), mTags = [...mMap.querySelectorAll('.ptag')];
+  const P = PMAP, mGrow = P.bez(.2, .7, .2, 1), mFill = P.bez(.55, 0, .25, 1);
+  let mOn = false, mT0 = 0, mRaf = 0, mG = null;
+  function mSize() {
+    const w = mMap.clientWidth, h = Math.round(w * 0.72), dpr = Math.min(devicePixelRatio || 1, 3);
+    mMap.style.height = `${h}px`; mCv.width = Math.round(w * dpr); mCv.height = Math.round(h * dpr);
+    const S = 0.55 * h / P.NEB.carina.d, ex = 0.47 * w, ey = 0.2 * h;
+    mG = { w, h, dpr, S, X: (x) => ex + x * S, Y: (y) => ey + y * S };
+    mTags.forEach((el) => { const n = P.NEB[el.dataset.k] || { x: 0, y: 0 }; P.tag(el, mG.X(n.x), mG.Y(n.y)); });
+  }
+  const mAt = { E: 0.15, orion: 0.55 + 0.8, carina: 0.75 + 1.3 };
+  function mFrame() {
+    const t = (performance.now() - mT0) / 1000, g = mG, c = mCtx, prog = P.prog, ink = 'rgba(233, 233, 230, .92)';
+    c.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); c.clearRect(0, 0, g.w, g.h);
+    P.map(c, g.X, g.Y, g.S, (o, i) => mGrow(prog(t, i * 0.025, o.l === 0 ? 1.1 : 0.9)), 'rgba(233, 233, 230, .24)');
+    P.way(c, g.X, g.Y, P.NEB.orion, mFill(prog(t, 0.55, 0.8)), ink);
+    P.way(c, g.X, g.Y, P.NEB.carina, mFill(prog(t, 0.75, 1.3)), ink);
+    if (t > 0.2 && !reduce) P.ring(c, g.X(0), g.Y(0), ((t - 0.2) / 2.2) % 1, 12, '233, 233, 230');
+    for (const k of ['orion', 'carina']) {
+      const n = P.NEB[k];
+      if (!reduce) P.ring(c, g.X(n.x), g.Y(n.y), prog(t, mAt[k], 1.3), 14, '233, 233, 230');
+      P.dot(c, g.X(n.x), g.Y(n.y), P.eOut(prog(t, mAt[k], 0.4)), 2.25, ink);
+    }
+    P.dot(c, g.X(0), g.Y(0), P.eOut(prog(t, 0, 0.5)), 2.5, ink);
+    mTags.forEach((el) => { if (t >= mAt[el.dataset.k] + 0.05) el.classList.add('on'); });
+    if (mOn && !reduce) mRaf = requestAnimationFrame(mFrame);
+  }
+  function mapMenu(on) {
+    cancelAnimationFrame(mRaf);
+    if (on) {
+      mOn = true; mSize();
+      mTags.forEach((el) => { el.classList.add('snap'); el.classList.remove('on'); }); void mMap.offsetWidth;
+      mTags.forEach((el) => el.classList.remove('snap'));
+      mT0 = performance.now() + (reduce ? -1e5 : 420);   // in step with the menu's own lines
+      mRaf = requestAnimationFrame(mFrame);
+    } else mOn = false;
+  }
+  addEventListener('resize', () => { if (mOn) { mSize(); if (reduce) mFrame(); } });
 
   // ----- the menu: opens on the left, the page slides right and keeps a strip in view; the strip or the minus close it -----
   const menu = $('menu');
   let pending = null;
   function setMenu(on) {
+    mapMenu(on);
     body.classList.toggle('menu-open', on);
     menu.inert = !on;
     $('menuBtn').setAttribute('aria-expanded', String(on));
@@ -919,7 +1160,7 @@ const CONTENT = {
     if (n !== currentName) { pending = i; location.hash = n; } else goPlace(i, true);
   });
   // the menu's lines show one after another, top to bottom
-  menu.querySelectorAll('.m-top, .m-lead, .m-sec > h2, .m-sec > p, .m-places li, .m-fs, .m-foot').forEach((el, i) => {
+  menu.querySelectorAll('.m-top, .m-lead, .m-sec > h2, .m-sec > p, .m-map, .m-places li, .m-fs, .m-foot').forEach((el, i) => {
     el.classList.add('rv'); el.style.setProperty('--d', `${(0.22 + Math.min(i, 16) * 0.04).toFixed(2)}s`);
   });
 
