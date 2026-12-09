@@ -106,13 +106,13 @@
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   #dial.dr { cursor: grabbing; }
-  .dialbox svg { display: block; overflow: visible; }
+  .dialbox svg { display: block; overflow: visible; opacity: .7; }
   .dialbox line { stroke: currentColor; stroke-width: 1; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
   .dialbox line.mj { opacity: 1; } .dialbox line.mn { opacity: .75; }
   #dial:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 
   /* ---------- the strip: a rounded glass capsule that runs in a loop; the chosen place stands in the middle under a glass
-     lens, chevrons either side; past the last place comes the way on to the other picture ---------- */
+     lens the full height of the capsule, chevrons at its two ends; past the last place comes the way on to the other picture ---------- */
   .pill {
     bottom: max(var(--pad), env(safe-area-inset-bottom));
     height: var(--pill); border-radius: calc(var(--pill) / 2); overflow: hidden;
@@ -128,7 +128,7 @@
   }
   /* the lens: liquid glass in the iOS manner, a bright rim on top, a softer one below, the cloud behind it brightened */
   .lens {
-    position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 50%; width: 72px; transform: translateX(-50%);
+    position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 50%; width: 72px; transform: translateX(-50%);
     border-radius: 999px; pointer-events: none;
     background: linear-gradient(180deg, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, .07) 50%, rgba(255, 255, 255, .12) 100%);
     box-shadow: inset 0 1px .5px rgba(255, 255, 255, .8), inset 0 -1px .5px rgba(255, 255, 255, .28),
@@ -140,8 +140,9 @@
   }
   .strip {
     position: absolute; z-index: 1; inset: 0; overflow: hidden;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24%, #000 76%, transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 24%, #000 76%, transparent 100%);
+    /* words fade out before they reach the chevrons at the ends */
+    -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 34px, #000 30%, #000 70%, transparent calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, transparent 34px, #000 30%, #000 70%, transparent calc(100% - 34px), transparent 100%);
   }
   .track { position: absolute; left: 0; top: 0; height: 100%; display: flex; align-items: center; gap: 14px; will-change: transform; }
   .place {
@@ -153,11 +154,11 @@
   .place[aria-current="true"] { color: #fff; }
   .place.pre { opacity: 0; transform: translateX(14px); transition: none; }
   .chev {
-    position: absolute; z-index: 2; top: 50%; width: 6px; height: 10px; margin: -5px 0 0 -3px; pointer-events: none;
-    color: rgba(255, 255, 255, .9); transition: left .75s var(--ease), opacity .35s var(--ease);
+    position: absolute; z-index: 2; top: 50%; width: 6px; height: 10px; margin-top: -5px; pointer-events: none;
+    color: rgba(255, 255, 255, .9);
   }
+  .chev.l { left: 16px; } .chev.r { right: 16px; }
   .chev path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-  .pill.dragging .chev { opacity: 0; }
 
   @media (max-width: 760px) {
     .cap, .pill { left: max(var(--edge), env(safe-area-inset-left)); right: max(var(--edge), env(safe-area-inset-right)); width: auto; }
@@ -583,7 +584,6 @@ const CONTENT = {
   // One turn of the loop: the whole picture, its places, and the way on to the other picture. The track holds three
   // turns side by side and the chosen item stands in the middle one, so the strip runs on without an end.
   const pill = $('pill'), strip = $('strip'), track = $('chapters'), lens = $('lens');
-  const chevL = pill.querySelector('.chev.l'), chevR = pill.querySelector('.chev.r');
   let offset = 0, turn = [], N = 1, pos = 0, normT = 0;
   const items = () => [...track.children];
   const mod = (k, n) => ((k % n) + n) % n;
@@ -592,14 +592,6 @@ const CONTENT = {
   function placeTrack(x, animate) {
     track.style.transition = animate && !reduce ? `transform .75s ${EASE}` : 'none';
     track.style.transform = `translate3d(${x}px, 0, 0)`;
-  }
-  // chevrons stand in the gaps either side of the chosen place: the strip goes on both ways
-  function placeChevrons(k, animate) {
-    const b = items()[k]; if (!b) return;
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    [chevL, chevR].forEach((c) => { c.style.transition = animate && !reduce ? '' : 'none'; });
-    chevL.style.left = `${offset + b.offsetLeft - gap / 2}px`;
-    chevR.style.left = `${offset + b.offsetLeft + b.offsetWidth + gap / 2}px`;
   }
   // the lens is as wide as the chosen item; while the strip is dragged it eases between the two items nearest the middle
   function lensTo(w, animate) { lens.style.transition = animate && !reduce ? '' : 'none'; lens.style.width = `${w.toFixed(1)}px`; }
@@ -613,7 +605,7 @@ const CONTENT = {
   function centreOn(k, animate = true) {
     const b = items()[k]; if (!b) return;
     offset = offsetFor(k);
-    placeTrack(offset, animate); placeChevrons(k, animate); lensTo(b.offsetWidth, animate);
+    placeTrack(offset, animate); lensTo(b.offsetWidth, animate);
   }
   // after a step into the first or last turn, the strip jumps, unseen, to the same item in the middle turn
   function normalise() {
