@@ -44,16 +44,15 @@
 
   /* the top line, the caption and the dial are white in difference: dark over bright cloud, light over dark sky */
   .blend { mix-blend-mode: difference; color: #fff; }
-  /* Difference hides white over mid-grey. Under each blended layer lies a copy of its marks in overlay; the page
-     looks at the picture behind every word and, only where it is grey, lays a haze under that word: light over
-     mid and light grey (the word turns dark), dark over dark grey (the word turns light). Elsewhere: nothing. */
+  /* Difference hides white over mid-grey. So each blended layer has a twin in overlay, letter for letter, and the
+     page reads the tone behind every word: where it is grey, the word leaves the difference layer and shows in
+     the overlay twin, in black: still blended with the picture, now dark over the grey. Nothing around the letters. */
   .halo { mix-blend-mode: overlay; color: transparent; pointer-events: none !important; }
   .halo * { color: transparent !important; pointer-events: none !important; }
-  .halo .w, .top.halo button, .top.halo a {
-    text-shadow: 0 0 7px rgba(255, 255, 255, calc(var(--gw, 0) * .85)), 0 0 2px rgba(255, 255, 255, calc(var(--gw, 0) * .7)),
-                 0 0 7px rgba(0, 0, 0, calc(var(--gb, 0) * .85)), 0 0 2px rgba(0, 0, 0, calc(var(--gb, 0) * .7));
-    transition: text-shadow .45s var(--ease);
-  }
+  .blend .w { opacity: calc(1 - var(--g, 0)); transition: opacity .45s var(--ease); }
+  .halo .w { color: rgba(0, 0, 0, var(--g, 0)) !important; transition: color .45s var(--ease); }
+  .top.blend button, .top.blend a { color: rgba(255, 255, 255, calc(1 - var(--g, 0))); transition: opacity .5s var(--ease), color .45s var(--ease); }
+  .top.halo button, .top.halo a { color: rgba(0, 0, 0, var(--g, 0)) !important; transition: opacity .5s var(--ease), color .45s var(--ease); }
 
   /* ---------- top line: image switch, credit, full screen ---------- */
   .top {
@@ -103,9 +102,10 @@
   .dialbox svg { display: block; overflow: visible; }
   .dialbox line { stroke: currentColor; stroke-width: 1; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
   .dialbox line.mj { opacity: 1; } .dialbox line.mn { opacity: .75; }
-  .halo .dialbox svg { filter: blur(2.5px); opacity: var(--g, 0); transition: opacity .45s var(--ease); }
-  .halo .dialbox line { stroke: var(--gc, #fff) !important; stroke-width: 5; opacity: .85 !important; }
-  .halo .dialbox path { fill: var(--gc, #fff); }
+  .blend .dialbox svg { opacity: calc(1 - var(--g, 0)); transition: opacity .45s var(--ease); }
+  .halo .dialbox svg { opacity: var(--g, 0); transition: opacity .45s var(--ease); }
+  .halo .dialbox line { stroke: #000 !important; }
+  .halo .dialbox path { fill: #000; }
   #dial:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 
   /* ---------- the strip: a rounded glass capsule; the chosen place stands in the middle, chevrons either side ---------- */
@@ -545,15 +545,18 @@ const CONTENT = {
     settle(k, (q.tgt != null ? q.tgt : Math.round(q.a / q.step) * q.step) + d * q.step);
   });
 
-  // ----- grey guard: read the picture behind each word, set the haze under it -----
+  // ----- grey guard: read the picture behind each word; over grey, the word turns to black overlay -----
   const probe = document.createElement('canvas'), pctx = probe.getContext('2d', { willReadFrequently: true });
   const PS = 1 / 6;               // the picture is read at a sixth of the screen's size: enough for a word
   let probeOk = true, gT = 0, gLast = 0;
-  function haze(L) {               // tone behind a word (0 dark, 1 bright) -> light and dark haze, 0..1
-    const ramp = (x, a, b) => clamp((x - a) / (b - a), 0, 1);
-    if (L >= .42) return { gw: Math.min(ramp(L, .38, .46), 1 - ramp(L, .7, .8)), gb: 0 };
-    return { gw: 0, gb: Math.min(ramp(L, .2, .28), 1 - ramp(L, .38, .42)) };
-  }
+  // tone behind a word (0 dark, 1 bright) -> difference (0) or black overlay (1). Never half of each: half and half
+  // is weak in both. White in difference stands L - (1 - L) off its ground, black in overlay min(L, 1 - L): overlay
+  // wins between a third and two thirds. A little slack at the edges keeps a word from flickering as the picture moves.
+  const grey = (L, was) => (was ? L >= .31 && L <= .69 : L >= .35 && L <= .64) ? 1 : 0;
+  const setG = (els, L) => {
+    const g = grey(L, els[0] && els[0].style.getPropertyValue('--g') === '1');
+    els.forEach((e) => e && e.style.setProperty('--g', String(g)));
+  };
   function guard() {
     gT = 0; gLast = performance.now();
     const src = viewer.drawer && viewer.drawer.canvas;
@@ -570,20 +573,16 @@ const CONTENT = {
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; s += .2126 * px[i] + .7152 * px[i + 1] + .0722 * px[i + 2]; n++; }
       return n ? s / n / 255 : 0;
     };
-    const pairs = (a, b) => a.forEach((e, i) => { const t = b[i]; if (!t) return; const g = haze(tone(e.getBoundingClientRect()));
-      t.style.setProperty('--gw', g.gw.toFixed(2)); t.style.setProperty('--gb', g.gb.toFixed(2)); });
     // a word's tone is half its own, half its line's, so neighbours don't flicker apart
     const hw = [...leads[1].querySelectorAll('.w')];
     let wi = 0;
     leads[0].querySelectorAll('.li').forEach((li) => {
       const lt = tone(li.getBoundingClientRect());
-      li.querySelectorAll('.w').forEach((e) => { const t = hw[wi++]; if (!t) return;
-        const g = haze(.5 * tone(e.getBoundingClientRect()) + .5 * lt);
-        t.style.setProperty('--gw', g.gw.toFixed(2)); t.style.setProperty('--gb', g.gb.toFixed(2)); });
+      li.querySelectorAll('.w').forEach((e) => setG([e, hw[wi++]], .5 * tone(e.getBoundingClientRect()) + .5 * lt));
     });
-    pairs([...$('top').querySelectorAll('button, a')], [...$('topHalo').querySelectorAll('button, a')]);
-    const dg = haze(tone(dial.getBoundingClientRect())), dh = $('dialHalo');
-    dh.style.setProperty('--g', Math.max(dg.gw, dg.gb).toFixed(2)); dh.style.setProperty('--gc', dg.gb > dg.gw ? '#000' : '#fff');
+    const tb = [...$('top').querySelectorAll('button, a')], th = [...$('topHalo').querySelectorAll('button, a')];
+    tb.forEach((e, i) => setG([e, th[i]], tone(e.getBoundingClientRect())));
+    setG([dial, $('dialHalo')], tone(dial.getBoundingClientRect()));
   }
   // while the picture moves, a look every 150 ms is enough; once more when it rests
   const askGuard = () => { if (gT) return; gT = setTimeout(guard, Math.max(0, 150 - (performance.now() - gLast))); };
