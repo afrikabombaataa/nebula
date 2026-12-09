@@ -90,11 +90,14 @@
     color: rgba(var(--c), .86);
   }
   .lead .k { font-weight: 500; color: rgb(var(--c)); }
-  /* each line rises out of its own mask, one after another; leaving, they sink back the same way */
-  .lead .ln { display: block; overflow: hidden; }
-  .lead .li { display: block; white-space: nowrap; transform: translateY(105%); transition: transform .7s var(--ease); }
-  .lead.on .li { transform: none; }
-  .lead.out .li { transform: translateY(105%); transition: transform .3s cubic-bezier(.55, 0, .8, .2); }
+  /* the caption moves word by word: each line rises out of its own mask, and along every line a wave runs from
+     one side to the other; on the way the words drift a little sideways, out the way they came in */
+  .lead { --dx: 10px; }
+  .lead .ln { display: block; overflow: hidden; overflow: visible clip; }
+  .lead .li { display: block; white-space: nowrap; }
+  .lead .w { display: inline-block; transform: translate(calc(var(--dx) * -1), 105%); transition: transform .7s var(--ease); }
+  .lead.on .w { transform: none; }
+  .lead.out .w { transform: translate(var(--dx), 105%); transition: transform .32s cubic-bezier(.55, 0, .8, .2); }
 
   /* the dial: DL Type's two rings, a quarter of them standing in the corner; the outer zooms, the inner turns */
   .dialbox { position: absolute; right: -4px; bottom: calc(var(--gap) + 10.5px - 8px); }
@@ -153,8 +156,34 @@
     .fs { display: none; } /* the top line keeps the switch and the credit */
     .credit { font-size: 10.5px; }
   }
+  /* ---------- the lab: settings behind a dot, only with ?lab in the address ---------- */
+  .rmb{position:fixed;z-index:60;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:36px;height:36px;padding:0;display:grid;place-items:center;background:none;border:0;-webkit-tap-highlight-color:transparent}
+  .rmb::before{content:"";width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .rmb[hidden]{display:none}
+  .rm{position:fixed;z-index:61;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);transform-origin:50% 0;width:min(92vw,520px);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.12);border-radius:12px;color:#141414;font:800 10px/1 var(--font);letter-spacing:0;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.08);touch-action:none;animation:rmin .22s cubic-bezier(.2,.7,.2,1)}
+  @keyframes rmin{from{opacity:0;scale:.06}to{opacity:1;scale:1}}
+  .rm[hidden]{display:none}
+  .rm[data-min] .rr{display:none}
+  .rm .rt{display:flex;align-items:center;gap:0 2px;padding:6px 6px 0}
+  .rm .grip{flex:0 0 auto;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;cursor:grab;touch-action:none}
+  .rm .grip i{display:block;width:10px;height:14px;background:radial-gradient(circle,#141414 1.3px,transparent 1.6px) 0 0/5px 5px;opacity:.55}
+  .rm[data-drag] .grip{cursor:grabbing;background:rgba(0,0,0,.1)}
+  .rm .rt b{flex:1 1 auto;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;font-weight:800}
+  .rm button{font:inherit;color:inherit;text-transform:inherit}
+  .rm .rt button{padding:9px 8px;border-radius:8px;white-space:nowrap}
+  .rm .rt button:disabled{opacity:.3;cursor:default}
+  .rm .rr{display:flex;gap:4px;overflow-x:auto;padding:4px 8px 10px;scrollbar-width:none;align-items:center;touch-action:pan-x}
+  .rm .rr::-webkit-scrollbar{display:none}
+  .rm .k{color:#8a8a86;padding:0 4px 0 6px;white-space:nowrap}
+  .rm .rr button{border:1px solid rgba(0,0,0,.14);padding:9px 8px;border-radius:8px;white-space:nowrap}
+  .rm .rr button[aria-pressed="true"]{background:#141414;color:#fff;border-color:#141414}
+  .rm .sep{flex:0 0 1px;align-self:stretch;background:rgba(0,0,0,.12);margin:0 6px}
+  .rm input[type=range]{flex:0 0 120px;width:120px;accent-color:#141414;touch-action:pan-x}
+  .rm .val{min-width:24px;text-align:right;font-variant-numeric:tabular-nums}
+  @media (prefers-reduced-motion: reduce) { .rm { animation: none; } }
+
   @media (prefers-reduced-motion: reduce) {
-    #v, .ui, .place, .track, .chev, .lead .li { transition: none !important; }
+    #v, .ui, .place, .track, .chev, .lead .w { transition: none !important; }
   }
 </style>
 </head>
@@ -260,17 +289,37 @@ const CONTENT = {
     const html = rows.map((r) => `<span class="ln"><span class="li">${
       r.map((t) => `<span class="w${t.k ? ' k' : ''}">${esc(t.w)}</span>`).join(' ')}</span></span>`).join('');
     leads.forEach((l) => { l.innerHTML = html; });
+    // where each word sits: its line, and how far along the line (0 at the left, 1 at the right)
+    wordAt = [];
+    leadEl.querySelectorAll('.li').forEach((li, n) => {   // offsets, not boxes: the words' own drift must not count
+      li.querySelectorAll('.w').forEach((w) => wordAt.push({ n, f: clamp((w.offsetLeft - li.offsetLeft) / Math.max(1, li.offsetWidth), 0, 1) }));
+    });
+  }
+  // text motion, set in the lab: how far words drift sideways, how long the wave takes to cross a line, which way
+  const TM = { motion: 35, dir: 1 };
+  try { Object.assign(TM, JSON.parse(localStorage.getItem('nebula-motion') || '{}')); } catch (_) {}
+  let wordAt = [];
+  const drift = () => (reduce ? 0 : TM.dir * TM.motion * 0.3);   // 0..30 px
+  const wave = () => (reduce ? 0 : TM.motion * 0.006);           // 0..0.6 s across a line
+  const applyMotion = () => leads.forEach((l) => l.style.setProperty('--dx', `${drift().toFixed(1)}px`));
+  applyMotion();
+  // each word waits for its line (one after another) and for its place along the line (the wave)
+  function delays(lineStep) {
+    const wv = wave(); let max = 0, at = 0;
+    const d = wordAt.map((p, i) => { const v = reduce ? 0 : p.n * lineStep + (TM.dir > 0 ? p.f : 1 - p.f) * wv; if (v >= max) { max = v; at = i; } return v; });
+    leads.forEach((l) => l.querySelectorAll('.w').forEach((w, i) => { w.style.transitionDelay = `${(d[i] || 0).toFixed(3)}s`; }));
+    return { max, at };
   }
   function enter() {
-    leads.forEach((l) => l.querySelectorAll('.li').forEach((s, i) => { s.style.transitionDelay = reduce ? '0s' : `${i * 0.06}s`; }));
+    delays(0.06);
     void leadEl.offsetWidth;
     leads.forEach((l) => { l.classList.remove('out'); l.classList.add('on'); });
   }
   function setCaption(tok) {
     const id = ++swapId; capTok = tok;
-    const old = [...leadEl.querySelectorAll('.li')];
+    const old = [...leadEl.querySelectorAll('.w')];
     if (!old.length || reduce || !leadEl.classList.contains('on')) { build(tok); if (capReady) enter(); return; }
-    leads.forEach((l) => l.querySelectorAll('.li').forEach((s, i) => { s.style.transitionDelay = `${i * 0.035}s`; }));
+    const last = delays(0.035);
     leads.forEach((l) => { l.classList.remove('on'); l.classList.add('out'); });
     // the new words come in when the last old line has gone (or a little later, if the frame rate drops)
     let done = false;
@@ -279,8 +328,8 @@ const CONTENT = {
       leads.forEach((l) => l.classList.remove('out')); build(capTok);
       requestAnimationFrame(() => { if (id === swapId) enter(); });
     };
-    old[old.length - 1].addEventListener('transitionend', next, { once: true });
-    setTimeout(next, 300 + 35 * (old.length - 1) + 400);
+    (old[last.at] || old[old.length - 1]).addEventListener('transitionend', next, { once: true });
+    setTimeout(next, (last.max + 0.32) * 1000 + 400);
   }
   let rsT = 0;
   addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (capTok.length) build(capTok); }, 120); });
@@ -666,7 +715,7 @@ const CONTENT = {
   pill.addEventListener('pointercancel', release);
 
   addEventListener('keydown', (e) => {
-    if (!currentName || e.metaKey || e.ctrlKey || e.altKey || e.target === dial) return;
+    if (!currentName || e.metaKey || e.ctrlKey || e.altKey || e.target === dial || e.target.closest?.('#rm')) return;
     if (e.key === 'Escape') goPlace(-1, true);
     // arrows step through the places, unless the image itself has focus
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest?.('#v')) {
@@ -724,6 +773,58 @@ const CONTENT = {
       if (revealPlaces) { revealPlaces(); revealPlaces = null; }
     }, reduce ? 0 : 2400);
     await flyTo(end, wasFirst ? { duration: 5200, ease: [0.35, 0, 0.08, 1] } : { duration: 2600, ease: [0.3, 0, 0.1, 1] });
+  }
+
+  // ----- the lab: behind a dot at the top, only with ?lab in the address -----
+  if (new URLSearchParams(location.search).has('lab')) {
+    document.body.insertAdjacentHTML('beforeend', `
+      <button class="rmb" id="rmb" type="button" aria-expanded="false" aria-label="Settings"></button>
+      <div class="rm" id="rm" hidden>
+        <div class="rt"><span class="grip" id="rmg" role="button" tabindex="0" aria-label="Move the panel"><i></i></span><b id="rmh">Text motion · <span id="rmw"></span></b>
+          <button id="rmu" type="button">↶ Undo</button><button id="rmp" type="button">↺ Replay</button><button id="rmx" type="button" aria-label="Fold">—</button><button id="rmc" type="button" aria-label="Close">×</button></div>
+        <div class="rr" id="rmr">
+          <span class="k">Motion</span><input type="range" id="rmm" min="0" max="100" step="1" aria-label="Motion"><span class="val" id="rmv"></span>
+          <span class="sep"></span><span class="k">Wave</span><button type="button" data-dir="1">→</button><button type="button" data-dir="-1">←</button>
+          <span class="sep"></span><button type="button" id="rmrun">Run</button>
+        </div>
+      </div>`);
+    const rm = $('rm'), rmb = $('rmb'), UH = [], range = $('rmm');
+    const save = () => { try { localStorage.setItem('nebula-motion', JSON.stringify(TM)); } catch (_) {} };
+    const draw = () => {
+      $('rmw').textContent = `${TM.motion} ${TM.dir > 0 ? '→' : '←'}`;
+      range.value = TM.motion; $('rmv').textContent = TM.motion;
+      rm.querySelectorAll('[data-dir]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.dir === TM.dir)));
+      $('rmu').disabled = !UH.length;
+    };
+    const run = () => { if (capTok.length) setCaption(capTok); };
+    const setTM = (n, push = true) => { if (push) UH.push({ ...TM }); Object.assign(TM, n); save(); applyMotion(); draw(); };
+    let sliding = false;
+    range.addEventListener('input', () => { setTM({ motion: +range.value }, !sliding); sliding = true; });
+    range.addEventListener('change', () => { sliding = false; run(); });   // let go: the caption shows the new motion once
+    rm.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => { setTM({ dir: +b.dataset.dir }); run(); }));
+    $('rmrun').addEventListener('click', run);
+    $('rmu').addEventListener('click', () => { const p = UH.pop(); if (p) { setTM(p, false); run(); } });
+    $('rmp').addEventListener('click', () => { try { sessionStorage.setItem('nebula-rm', rm.hidden ? '' : '1'); } catch (_) {} location.reload(); });
+    const open = (on) => { rm.hidden = !on; rmb.hidden = on; rmb.setAttribute('aria-expanded', String(on)); try { sessionStorage.setItem('nebula-rm', on ? '1' : ''); } catch (_) {} if (on) restore(); };
+    rmb.addEventListener('click', (e) => { e.stopPropagation(); open(true); });
+    $('rmc').addEventListener('click', () => open(false));
+    $('rmx').addEventListener('click', () => rm.toggleAttribute('data-min'));
+    ['pointerdown', 'click', 'wheel'].forEach((t) => rm.addEventListener(t, (e) => e.stopPropagation()));
+    // carried by the grip or the title; the place is kept as fractions of the screen
+    const PK = 'nebula-rm-pos';
+    const pos = (x, y) => { x = clamp(x, 0, innerWidth - rm.offsetWidth); y = clamp(y, 0, innerHeight - 44); Object.assign(rm.style, { left: `${x}px`, top: `${y}px`, transform: 'none' }); };
+    const keep = () => { try { const r = rm.getBoundingClientRect(); localStorage.setItem(PK, JSON.stringify([r.left / innerWidth, r.top / innerHeight])); } catch (_) {} };
+    function restore() { try { const v = JSON.parse(localStorage.getItem(PK) || 'null'); if (v) pos(v[0] * innerWidth, v[1] * innerHeight); } catch (_) {} }
+    let dr = null;
+    [$('rmg'), $('rmh')].forEach((el) => {
+      el.addEventListener('pointerdown', (e) => { if (e.button > 0) return; const r = rm.getBoundingClientRect(); dr = { x: e.clientX - r.left, y: e.clientY - r.top }; el.setPointerCapture(e.pointerId); rm.setAttribute('data-drag', ''); e.preventDefault(); });
+      el.addEventListener('pointermove', (e) => { if (dr) pos(e.clientX - dr.x, e.clientY - dr.y); });
+      const end = () => { if (!dr) return; dr = null; rm.removeAttribute('data-drag'); keep(); };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    });
+    $('rmg').addEventListener('dblclick', () => { Object.assign(rm.style, { left: '', top: '', transform: '' }); try { localStorage.removeItem(PK); } catch (_) {} });
+    draw();
+    { let on = false; try { on = sessionStorage.getItem('nebula-rm') === '1'; } catch (_) {} open(on); }
   }
 
   addEventListener('hashchange', () => show(location.hash.slice(1)));
