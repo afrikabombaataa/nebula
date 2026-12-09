@@ -44,6 +44,7 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
 
   #v { position: fixed; inset: 0; opacity: 0; transition: opacity 1.6s var(--ease); }
   .lit #v { opacity: 1; }
+  .cut #v { transition: none; }
 
   /* ---------- the preloader: from Earth across Drake's pulsar map to the first picture ---------- */
   #intro { position: fixed; inset: 0; z-index: 30; }
@@ -345,14 +346,15 @@ window.PMAP = (() => {
   return { NEB, lines, bez, map, way, ring, dot, tag, prog, eOut };
 })();
 
-// The preloader: Earth pulses, the map draws itself, a white line runs to the first picture, and we dive into it.
+// The preloader: Earth pulses, the map draws itself, a white line runs to the first picture, and the screen opens out of it.
 window.INTRO = (() => {
   const el = document.getElementById('intro');
   let ok = false, go;
-  const api = { dive: new Promise((r) => { go = r; }), ready() { ok = true; } };
+  const api = { dive: new Promise((r) => { go = r; }), ready() { ok = true; }, open: false };
   if (!el) { go(); return api; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); go(); return api; }
   setTimeout(() => { ok = true; }, 12000);   // never hold the page for long, whatever happens to the picture
+  api.open = true;
 
   const P = PMAP, key = location.hash.slice(1) === 'carina' ? 'carina' : 'orion', N = P.NEB[key];
   const tE = document.getElementById('iE'), tN = document.getElementById('iT');
@@ -361,9 +363,9 @@ window.INTRO = (() => {
   tN.classList.toggle('l', N.x < 0);
   const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
   const T = { stars: 1.0, dot: 0.3, ring: 0.45, period: 2.2, map: 0.5, stagger: 0.03, grow: 1.0, gc: 1.3, earth: 0.75,
-    cam: 1.55, camd: 1.75, fill: 1.75, filld: 1.4, hold: 3.8, dive: 1.3 };
+    cam: 1.55, camd: 1.75, fill: 1.75, filld: 1.4, hold: 3.8, open: 1.4, stay: 0.4, fade: 2.0 };
   const arrive = T.fill + T.filld;
-  const eGrow = P.bez(.2, .7, .2, 1), eCam = P.bez(.6, 0, .2, 1), eFill = P.bez(.55, 0, .25, 1), eCen = P.bez(.3, 0, .2, 1);
+  const eGrow = P.bez(.2, .7, .2, 1), eCam = P.bez(.6, 0, .2, 1), eFill = P.bez(.55, 0, .25, 1), eCen = P.bez(.3, 0, .2, 1), eOpen = P.bez(.5, 0, .3, 1);
   const smooth = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, prog = P.prog, eOut = P.eOut;
 
   let W, H, dpr, Lp, Zn, stars = [];
@@ -389,33 +391,44 @@ window.INTRO = (() => {
   function frame() {
     const t = (performance.now() - start) / 1000;
     if (diveAt === null && ok && (t >= T.hold || skip)) { diveAt = t; from = plan(t); el.classList.add('out'); go(); }
-    let cam = plan(t), fade = 1, bg = 1, zr = 1;
+    let cam = plan(t), fade = 1, zr = 1, hole = 0, k = 0, hx = 0, hy = 0;
     if (diveAt !== null) {
-      const k = prog(t, diveAt, T.dive);
-      if (k >= 1) { el.remove(); removeEventListener('resize', size); return; }
-      // the nebula glides to the middle of the screen while everything opens out around it
-      const kc = eCen(k), z = from.z * Math.exp(Math.log(40) * k ** 1.6), Sd = z * Lp;
-      const fx = lerp(W / 2 + (N.x - from.x) * from.z * Lp, W / 2, kc), fy = lerp(H / 2 + (N.y - from.y) * from.z * Lp, H / 2, kc);
-      cam = { x: N.x - (fx - W / 2) / Sd, y: N.y - (fy - H / 2) / Sd, z };
+      const td = t - diveAt;
+      if (td >= T.open + T.stay + T.fade) { el.remove(); removeEventListener('resize', size); return; }
+      // the screen opens in a circle out of the nebula, which glides to the middle;
+      // the map stays a moment over the picture, drifting a little closer, then fades
+      k = prog(td, 0, T.open);
+      const kc = eCen(k), z = from.z * 1.3 ** kc * 1.12 ** prog(td, T.open, T.stay + T.fade), Sd = z * Lp;
+      hx = lerp(W / 2 + (N.x - from.x) * from.z * Lp, W / 2, kc); hy = lerp(H / 2 + (N.y - from.y) * from.z * Lp, H / 2, kc);
+      cam = { x: N.x - (hx - W / 2) / Sd, y: N.y - (hy - H / 2) / Sd, z };
       zr = z / from.z;
-      fade = 1 - smooth(prog(t, diveAt + 0.3, 0.95));
-      bg = 1 - smooth(prog(t, diveAt + 0.4, 0.9));
+      hole = eOpen(k) * (Math.hypot(W / 2, H / 2) + 4);
+      fade = 1 - smooth(prog(td, T.open + T.stay, T.fade));
     }
     const S = cam.z * Lp, X = (x) => W / 2 + (x - cam.x) * S, Y = (y) => H / 2 + (y - cam.y) * S;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    ctx.globalAlpha = 1; ctx.fillStyle = `rgba(5, 5, 5, ${bg})`; ctx.fillRect(0, 0, W, H);
+    // the dark sky, with the opening cut out of it
+    const sky = () => { ctx.beginPath(); ctx.rect(0, 0, W, H); if (hole > 0) ctx.arc(hx, hy, hole, 0, Math.PI * 2); };
+    ctx.globalAlpha = 1; ctx.fillStyle = '#050505'; sky(); ctx.fill('evenodd');
 
-    // the sky drifts a little with the camera, and streams outward when we dive
-    const sa = eOut(prog(t, 0, T.stars)) * fade;
-    if (sa > 0) {
-      const fx = diveAt === null ? W / 2 : X(N.x), fy = diveAt === null ? H / 2 : Y(N.y), m = cam.z ** 0.06 * zr ** 0.45;
+    // the sky drifts a little with the camera; stars only where the sky still is
+    const sa = eOut(prog(t, 0, T.stars));
+    if (sa > 0 && k < 1) {
+      ctx.save(); if (hole > 0) { sky(); ctx.clip('evenodd'); }
+      const fx = diveAt === null ? W / 2 : hx, fy = diveAt === null ? H / 2 : hy, m = cam.z ** 0.06 * zr ** 0.45;
       ctx.fillStyle = '#fff';
       for (const st of stars) {
         const x = fx + (st.x - W / 2) * m, y = fy + (st.y - H / 2) * m;
         if (x < -2 || y < -2 || x > W + 2 || y > H + 2) continue;
         ctx.globalAlpha = st.a * sa; ctx.beginPath(); ctx.arc(x, y, st.r, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
+    }
+    // the edge of the opening: the last pulse, grown to the size of the screen
+    if (hole > 0 && k < 1) {
+      ctx.globalAlpha = 0.4 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(hx, hy, hole, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.globalAlpha = fade;
     P.map(ctx, X, Y, S, (o, i) => eGrow(prog(t, T.map + i * T.stagger, o.l === 0 ? T.gc : T.grow)), 'rgba(233, 233, 230, .3)');
@@ -1058,7 +1071,10 @@ const CONTENT = {
     const start = wasFirst ? { ...c.intro } : { ...end, w: end.w * 0.72 };
     setView(toVp(reduce ? end : start));
     await loaded(wasFirst ? 6000 : 1600);
-    if (wasFirst) { INTRO.ready(); await INTRO.dive; }   // the preloader dives into the picture; it comes up under it
+    if (wasFirst) {   // the preloader opens the screen out of the nebula: the picture is already there inside
+      INTRO.ready(); await INTRO.dive;
+      if (INTRO.open) { body.classList.add('cut'); setTimeout(() => body.classList.remove('cut'), 120); }
+    }
 
     body.classList.remove('switching');
     body.classList.add('lit');
