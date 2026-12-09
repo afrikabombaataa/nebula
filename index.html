@@ -273,6 +273,8 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
 <div id="intro" aria-hidden="true"><canvas></canvas>
   <span class="ptag up" id="iE"><span><i>Earth</i></span></span>
   <span class="ptag" id="iT"><span><i></i></span><span><i class="d"></i></span></span>
+  <span class="ptag" id="iS"><span><i class="d">Solar System</i></span></span>
+  <span class="ptag c" id="iG"><span><i class="d">Milky Way</i></span></span>
 </div>
 <script>
 // Frank Drake's pulsar map (Pioneer 10/11, Voyager): the Sun in the middle, the galactic centre to the right,
@@ -290,6 +292,9 @@ window.PMAP = (() => {
   const NEB = { orion: { l: 209.0, d: 1500 * LY, name: 'Orion Nebula', far: '1,500 light-years' },
                 carina: { l: 287.7, d: 7500 * LY, name: 'Carina Nebula', far: '7,500 light-years' } };
   for (const k in NEB) { const [x, y] = dir(NEB[k].l); NEB[k].x = x * NEB[k].d; NEB[k].y = y * NEB[k].d; }
+  // the Milky Way: a disc 100,000 light-years across around the centre; the Solar System: out to the far edge
+  // of the Oort cloud, about 100,000 times Earth's distance from the Sun (1.6 light-years)
+  const GAL = { x: GC, y: 0, r: 50000 * LY }, SOL = (100000 / 63241) * LY;
   const lines = PULSARS.map(([l, d, p]) => {
     const len = 0.6 + 0.4 * Math.sqrt(d / 56), bits = p.toString(2);
     return { l, len, bits, code: len * 0.97 - bits.length * STEP };
@@ -311,16 +316,17 @@ window.PMAP = (() => {
     c.strokeStyle = style; c.lineWidth = hair(); c.lineCap = 'butt'; c.beginPath();
     lines.forEach((o, i) => {
       const g = grow(o, i); if (g <= 0) return;
+      const bits = sp >= 1.1 ? o.bits : '';   // seen from far away the code is just a line
       const cur = g * o.len, [ux, uy] = dir(o.l), nx = -uy, ny = ux;
-      const stem = Math.min(cur, o.bits ? o.code - STEP : o.len);
+      const stem = Math.min(cur, bits ? o.code - STEP : o.len);
       c.moveTo(X(0), Y(0)); c.lineTo(X(ux * stem), Y(uy * stem));
-      for (let k = 0; k < o.bits.length; k++) {
+      for (let k = 0; k < bits.length; k++) {
         const r = o.code + k * STEP; if (r > cur) break;
         const px = X(ux * r), py = Y(uy * r);
-        if (o.bits[k] === '1') { c.moveTo(px - nx * th, py - ny * th); c.lineTo(px + nx * th, py + ny * th); }
+        if (bits[k] === '1') { c.moveTo(px - nx * th, py - ny * th); c.lineTo(px + nx * th, py + ny * th); }
         else { c.moveTo(px - ux * dz, py - uy * dz); c.lineTo(px + ux * dz, py + uy * dz); }
       }
-      if (o.bits && cur > o.len * 0.97) { const a = o.len * 0.97 + STEP / 2; c.moveTo(X(ux * a), Y(uy * a)); c.lineTo(X(ux * cur), Y(uy * cur)); }
+      if (bits && cur > o.len * 0.97) { const a = o.len * 0.97 + STEP / 2; c.moveTo(X(ux * a), Y(uy * a)); c.lineTo(X(ux * cur), Y(uy * cur)); }
     });
     c.stroke();
   }
@@ -336,17 +342,23 @@ window.PMAP = (() => {
     c.beginPath(); c.arc(x, y, 3 + eOut(p) * rMax, 0, Math.PI * 2); c.stroke();
   }
   function dot(c, x, y, s, r, style) { if (s <= 0) return; c.fillStyle = style; c.beginPath(); c.arc(x, y, r * s, 0, Math.PI * 2); c.fill(); }
-  // a name beside its point: to the left, to the right, or above and to the right
+  // a thin half-clear outline, drawn as an arc from a0 to a1
+  function edge(c, x, y, r, a0, a1, style) {
+    if (r <= 0 || a1 <= a0) return;
+    c.strokeStyle = style; c.lineWidth = hair(); c.beginPath(); c.arc(x, y, r, a0, a1); c.stroke();
+  }
+  // a name beside its point: to the left, to the right, above and to the right, or centred above
   function tag(el, x, y) {
-    const w = el.offsetWidth, h = el.offsetHeight, up = el.classList.contains('up'), l = el.classList.contains('l');
-    const lx = up ? x + 8 : l ? x - 11 - w : x + 11, ly = up ? y - h - 3 : y - h / 2;
+    const w = el.offsetWidth, h = el.offsetHeight, cl = el.classList, up = cl.contains('up'), l = cl.contains('l'), mid = cl.contains('c');
+    const lx = mid ? x - w / 2 : up ? x + 8 : l ? x - 11 - w : x + 11, ly = mid ? y - h - 6 : up ? y - h - 3 : y - h / 2;
     el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
   }
   const prog = (t, t0, d) => Math.max(0, Math.min(1, (t - t0) / d));
-  return { NEB, lines, bez, map, way, ring, dot, tag, prog, eOut };
+  return { NEB, GAL, SOL, lines, bez, map, way, edge, ring, dot, tag, prog, eOut };
 })();
 
-// The preloader: Earth pulses, the map draws itself, a white line runs to the first picture, and the screen opens out of it.
+// The preloader, in powers of ten: the Solar System around a pulsing Earth; out past the pulsar map to the whole Milky Way;
+// back in along a white line to the first picture, and the screen opens out of it.
 window.INTRO = (() => {
   const el = document.getElementById('intro');
   let ok = false, go;
@@ -357,33 +369,45 @@ window.INTRO = (() => {
   api.open = true;
 
   const P = PMAP, key = location.hash.slice(1) === 'carina' ? 'carina' : 'orion', N = P.NEB[key];
-  const tE = document.getElementById('iE'), tN = document.getElementById('iT');
+  const tE = document.getElementById('iE'), tN = document.getElementById('iT'), tS = document.getElementById('iS'), tG = document.getElementById('iG');
   const [iName, iFar] = tN.querySelectorAll('i');
   iName.textContent = N.name; iFar.textContent = N.far;
   tN.classList.toggle('l', N.x < 0);
   const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
-  const T = { stars: 1.0, dot: 0.3, ring: 0.45, period: 2.2, map: 0.5, stagger: 0.03, grow: 1.0, gc: 1.3, earth: 0.75,
-    cam: 1.55, camd: 1.75, fill: 1.75, filld: 1.4, hold: 3.8, open: 1.4, stay: 0.4, fade: 2.0 };
+  const T = { stars: 1.0, dot: 0.2, ring: 0.35, period: 2.2, earth: 0.5, sol: 0.3, sold: 0.8, solTag: 0.7,
+    out: 1.15, outd: 2.0, stagger: 0.025, grow: 0.85, gc: 1.1, gald: 1.1,
+    push: 3.55, pushd: 1.9, fill: 3.85, filld: 1.4, hold: 5.85, open: 1.4, stay: 0.4, fade: 2.0 };
   const arrive = T.fill + T.filld;
-  const eGrow = P.bez(.2, .7, .2, 1), eCam = P.bez(.6, 0, .2, 1), eFill = P.bez(.55, 0, .25, 1), eCen = P.bez(.3, 0, .2, 1), eOpen = P.bez(.5, 0, .3, 1);
+  const eGrow = P.bez(.2, .7, .2, 1), eZoom = P.bez(.55, 0, .3, 1), eCam = P.bez(.6, 0, .2, 1), eFill = P.bez(.55, 0, .25, 1), eCen = P.bez(.3, 0, .2, 1), eOpen = P.bez(.5, 0, .3, 1);
   const smooth = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, prog = P.prog, eOut = P.eOut;
 
-  let W, H, dpr, Lp, Zn, stars = [];
+  let W, H, dpr, Lp, Zn, Zs, Zg, tMap = 2, tGal = 2.6, stars = [];
+  // zoom in log space; the centre moves in step with how wide the view is, so a near point never slides away
+  function path(a, b, k) {
+    const z = Math.exp(lerp(Math.log(a.z), Math.log(b.z), k)), w = (1 / z - 1 / a.z) / (1 / b.z - 1 / a.z);
+    return { x: lerp(a.x, b.x, w), y: lerp(a.y, b.y, w), z };
+  }
+  function plan(t) {
+    const sol = { x: 0, y: 0, z: Zs }, gal = { x: P.GAL.x, y: 0, z: Zg }, near = { x: N.x * 0.55, y: N.y * 0.55, z: Zn };
+    if (t < T.out) return { x: 0, y: 0, z: Zs * lerp(1.06, 1, eOut(prog(t, 0, T.out))) };
+    if (t < T.push) return path(sol, gal, eZoom(prog(t, T.out, T.outd)));
+    return path(gal, near, eCam(prog(t, T.push, T.pushd)));
+  }
+  const when = (test) => { for (let t = T.out; t < T.push; t += 0.01) if (test(plan(t))) return t; return T.push; };
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 3); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     Lp = Math.min(W / 2 - 20, H / 2 - 20) / 0.9;
     Zn = 0.36 * Math.min(W, H) / (N.d * Lp);
+    Zs = 0.2 * Math.min(W, H) / (P.SOL * Lp);            // the Solar System's edge, two fifths of the screen across
+    Zg = 0.43 * Math.min(W, H) / (P.GAL.r * Lp);         // the whole galaxy
+    tMap = when((c) => c.z < 20); tGal = when((c) => c.z < 0.9);   // each appears as the camera reaches its scale
     // a quiet sky: mostly faint stars, a few brighter ones
     let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     stars = Array.from({ length: Math.round(W * H / 2300) }, () => { const b = rnd(); return { x: rnd() * W, y: rnd() * H, a: 0.1 + 0.55 * b ** 6, r: 0.4 + 0.75 * b ** 9 }; });
   }
   size(); addEventListener('resize', size);
 
-  const plan = (t) => {
-    const k = eCam(prog(t, T.cam, T.camd)), z0 = lerp(0.94, 1, eOut(prog(t, 0, T.cam)));
-    return { x: N.x * 0.55 * k, y: N.y * 0.55 * k, z: Math.exp(lerp(Math.log(z0), Math.log(Zn), k)) };
-  };
   let start = performance.now(), diveAt = null, from = null, skip = false;
   const shown = {};
   el.addEventListener('pointerdown', () => { skip = true; });
@@ -399,7 +423,8 @@ window.INTRO = (() => {
       // the map stays a moment over the picture, drifting a little closer, then fades
       k = prog(td, 0, T.open);
       const kc = eCen(k), z = from.z * 1.3 ** kc * 1.12 ** prog(td, T.open, T.stay + T.fade), Sd = z * Lp;
-      hx = lerp(W / 2 + (N.x - from.x) * from.z * Lp, W / 2, kc); hy = lerp(H / 2 + (N.y - from.y) * from.z * Lp, H / 2, kc);
+      const cl = (v, m) => Math.max(-m, Math.min(2 * m, v));   // a skip from far out opens from the screen's edge
+      hx = lerp(cl(W / 2 + (N.x - from.x) * from.z * Lp, W), W / 2, kc); hy = lerp(cl(H / 2 + (N.y - from.y) * from.z * Lp, H), H / 2, kc);
       cam = { x: N.x - (hx - W / 2) / Sd, y: N.y - (hy - H / 2) / Sd, z };
       zr = z / from.z;
       hole = eOpen(k) * (Math.hypot(W / 2, H / 2) + 4);
@@ -431,7 +456,16 @@ window.INTRO = (() => {
       ctx.beginPath(); ctx.arc(hx, hy, hole, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.globalAlpha = fade;
-    P.map(ctx, X, Y, S, (o, i) => eGrow(prog(t, T.map + i * T.stagger, o.l === 0 ? T.gc : T.grow)), 'rgba(233, 233, 230, .3)');
+    // the two edges, half clear: the Solar System shrinks into Earth's point, the galaxy draws itself from the Sun's side
+    const rs = P.SOL * S, rg = P.GAL.r * S, quiet = 'rgba(233, 233, 230, .24)';
+    if (rs > 3 && rs < 3 * Math.max(W, H)) {
+      ctx.globalAlpha = fade * Math.min(1, (rs - 3) / 14);
+      P.edge(ctx, X(0), Y(0), rs, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * eGrow(prog(t, T.sol, T.sold)), quiet);
+    }
+    const ga = Math.PI * eGrow(prog(t, tGal, T.gald));
+    if (rg < 4 * Math.max(W, H)) { ctx.globalAlpha = fade; P.edge(ctx, X(P.GAL.x), Y(P.GAL.y), rg, Math.PI - ga, Math.PI + ga, quiet); }
+    ctx.globalAlpha = fade;
+    P.map(ctx, X, Y, S, (o, i) => eGrow(prog(t, tMap + i * T.stagger, o.l === 0 ? T.gc : T.grow)), 'rgba(233, 233, 230, .3)');
     P.way(ctx, X, Y, N, eFill(prog(t, T.fill, T.filld)), 'rgba(255, 255, 255, .95)');
     if (t > T.ring) P.ring(ctx, X(0), Y(0), ((t - T.ring) / T.period) % 1, 18, '255, 255, 255');
     P.ring(ctx, X(N.x), Y(N.y), prog(t, arrive, 1.4), 20, '255, 255, 255');
@@ -442,6 +476,10 @@ window.INTRO = (() => {
     ctx.globalAlpha = 1;
 
     P.tag(tE, X(0), Y(0)); P.tag(tN, X(N.x), Y(N.y));
+    P.tag(tS, X(0) + rs * 0.64, Y(0) - rs * 0.77); tS.style.opacity = Math.max(0, Math.min(1, (rs - 45) / 35)).toFixed(2);
+    P.tag(tG, X(P.GAL.x), Y(P.GAL.y - P.GAL.r));
+    if (!shown.s && t >= T.solTag) { shown.s = true; tS.classList.add('on'); }
+    if (!shown.g && t >= tGal + 0.5) { shown.g = true; tG.classList.add('on'); }
     if (!shown.e && t >= T.earth) { shown.e = true; tE.classList.add('on'); }
     if (!shown.n && t >= arrive + 0.05) { shown.n = true; tN.classList.add('on'); }
     requestAnimationFrame(frame);
