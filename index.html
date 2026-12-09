@@ -192,14 +192,10 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
     color: #fff;
   }
   .lead .k { font-weight: 500; }
-  /* the caption moves word by word: each line rises out of its own mask, and along every line a wave runs from
-     one side to the other; on the way the words drift a little sideways, out the way they came in */
-  .lead { --dx: 10px; }
-  .lead .ln { display: block; overflow: hidden; overflow: visible clip; }
-  .lead .li { display: block; white-space: nowrap; }
-  .lead .w { display: inline-block; transform: translate(calc(var(--dx) * -1), 105%); transition: transform .7s var(--ease); }
-  .lead.on .w { transform: none; }
-  .lead.out .w { transform: translate(var(--dx), 105%); transition: transform .32s cubic-bezier(.55, 0, .8, .2); }
+  /* the caption is typed, the way vessel7.com types its texts: every word stands hidden in its own place,
+     then they show one after another, quickly; nothing slides and nothing regroups */
+  .lead .w { visibility: hidden; }
+  .lead .w.on { visibility: visible; }
 
   /* the dial: DL Type's two rings, a quarter of them standing in the corner; the outer zooms, the inner turns */
   .dialbox { position: absolute; right: -4px; bottom: calc(var(--gap) + 10.5px - 8px); }
@@ -272,7 +268,7 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
     .credit { font-size: 10.5px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #v, .ui, .place, .track, .chev, .lens, .lead .w { transition: none !important; }
+    #v, .ui, .place, .track, .chev, .lens { transition: none !important; }
   }
 </style>
 </head>
@@ -621,65 +617,30 @@ const CONTENT = {
   // the page itself never zooms: only the image does (iOS ignores user-scalable)
   ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 
-  // ----- caption: cut into lines; lines sink into their masks one after another, then the new ones rise -----
-  const leadEl = $('lead'), leads = [leadEl];
-  let capTok = [], swapId = 0, capReady = false;
+  // ----- caption: typed. The words are laid out first, unseen, then shown one after another -----
+  const leadEl = $('lead');
+  let capTok = [], capReady = false, capT = 0;
   const words = (s, k) => s.split(/\s+/).filter(Boolean).map((w) => ({ w, k }));
   const tokens = (key, text) => [...words(key, true), ...words(text, false)];
-  function build(tok) {
-    leadEl.innerHTML = tok.map((t) => `<span class="w">${esc(t.w)}</span>`).join(' ');
-    const rows = []; let top = null;
-    leadEl.querySelectorAll('.w').forEach((s, i) => {
-      const y = s.offsetTop;
-      if (top === null || Math.abs(y - top) > 3) { rows.push([]); top = y; }
-      rows[rows.length - 1].push(tok[i]);
-    });
-    const html = rows.map((r) => `<span class="ln"><span class="li">${
-      r.map((t) => `<span class="w${t.k ? ' k' : ''}">${esc(t.w)}</span>`).join(' ')}</span></span>`).join('');
-    leads.forEach((l) => { l.innerHTML = html; });
-    // where each word sits: its line, and how far along the line (0 at the left, 1 at the right)
-    wordAt = [];
-    leadEl.querySelectorAll('.li').forEach((li, n) => {   // offsets, not boxes: the words' own drift must not count
-      li.querySelectorAll('.w').forEach((w) => wordAt.push({ n, f: clamp((w.offsetLeft - li.offsetLeft) / Math.max(1, li.offsetWidth), 0, 1) }));
-    });
-  }
-  // text motion: how far words drift sideways (10.5 px), how long the wave takes to cross a line (0.21 s), which way (→)
-  const TM = { motion: 35, dir: 1 };
-  let wordAt = [];
-  const drift = () => (reduce ? 0 : TM.dir * TM.motion * 0.3);   // 0..30 px
-  const wave = () => (reduce ? 0 : TM.motion * 0.006);           // 0..0.6 s across a line
-  const applyMotion = () => leads.forEach((l) => l.style.setProperty('--dx', `${drift().toFixed(1)}px`));
-  applyMotion();
-  // each word waits for its line (one after another) and for its place along the line (the wave)
-  function delays(lineStep) {
-    const wv = wave(); let max = 0, at = 0;
-    const d = wordAt.map((p, i) => { const v = reduce ? 0 : p.n * lineStep + (TM.dir > 0 ? p.f : 1 - p.f) * wv; if (v >= max) { max = v; at = i; } return v; });
-    leads.forEach((l) => l.querySelectorAll('.w').forEach((w, i) => { w.style.transitionDelay = `${(d[i] || 0).toFixed(3)}s`; }));
-    return { max, at };
-  }
+  // the pace of vessel7.com's typer: the whole caption in about a second, a word every 12 to 32 ms
   function enter() {
-    delays(0.06);
-    void leadEl.offsetWidth;
-    leads.forEach((l) => { l.classList.remove('out'); l.classList.add('on'); });
+    cancelAnimationFrame(capT);
+    const ws = [...leadEl.querySelectorAll('.w:not(.on)')];
+    if (reduce) { ws.forEach((w) => w.classList.add('on')); return; }
+    const step = Math.max(12, Math.min(32, 1400 / Math.max(1, ws.length))), t0 = performance.now(); let i = 0;
+    // by the clock, not by the frame: a slow phone types at the same pace
+    const tick = (now) => {
+      const n = Math.min(ws.length, 1 + Math.floor((now - t0) / step));
+      while (i < n) ws[i++].classList.add('on');
+      if (i < ws.length) capT = requestAnimationFrame(tick);
+    };
+    tick(t0);
   }
   function setCaption(tok) {
-    const id = ++swapId; capTok = tok;
-    const old = [...leadEl.querySelectorAll('.w')];
-    if (!old.length || reduce || !leadEl.classList.contains('on')) { build(tok); if (capReady) enter(); return; }
-    const last = delays(0.035);
-    leads.forEach((l) => { l.classList.remove('on'); l.classList.add('out'); });
-    // the new words come in when the last old line has gone (or a little later, if the frame rate drops)
-    let done = false;
-    const next = () => {
-      if (done || id !== swapId) return; done = true;
-      leads.forEach((l) => l.classList.remove('out')); build(capTok);
-      requestAnimationFrame(() => { if (id === swapId) enter(); });
-    };
-    (old[last.at] || old[old.length - 1]).addEventListener('transitionend', next, { once: true });
-    setTimeout(next, (last.max + 0.32) * 1000 + 400);
+    cancelAnimationFrame(capT); capTok = tok;
+    leadEl.innerHTML = tok.map((t) => `<span class="w${t.k ? ' k' : ''}">${esc(t.w)}</span>`).join(' ');
+    if (capReady) enter();
   }
-  let rsT = 0;
-  addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (capTok.length) build(capTok); }, 120); });
 
   let tiles;
   try { tiles = await (await fetch('tiles.json', { cache: 'no-cache' })).json(); }
@@ -1230,7 +1191,7 @@ const CONTENT = {
     if (currentName) centreOn(pos, false);
     if (currentName && place < 0 && !touched) setView(toVp(home()));
   });
-  if (document.fonts) document.fonts.ready.then(() => { if (currentName) centreOn(pos, false); if (capTok.length) build(capTok); });
+  if (document.fonts) document.fonts.ready.then(() => { if (currentName) centreOn(pos, false); });
   show(location.hash.slice(1));
 })();
 </script>
