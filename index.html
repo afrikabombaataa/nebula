@@ -44,6 +44,16 @@
 
   /* the top line, the caption and the dial are white in difference: dark over bright cloud, light over dark sky */
   .blend { mix-blend-mode: difference; color: #fff; }
+  /* Difference hides white over mid-grey. Under each blended layer lies a copy of its marks in overlay; the page
+     looks at the picture behind every word and, only where it is grey, lays a haze under that word: light over
+     mid and light grey (the word turns dark), dark over dark grey (the word turns light). Elsewhere: nothing. */
+  .halo { mix-blend-mode: overlay; color: transparent; pointer-events: none !important; }
+  .halo * { color: transparent !important; pointer-events: none !important; }
+  .halo .w, .top.halo button, .top.halo a {
+    text-shadow: 0 0 7px rgba(255, 255, 255, calc(var(--gw, 0) * .85)), 0 0 2px rgba(255, 255, 255, calc(var(--gw, 0) * .7)),
+                 0 0 7px rgba(0, 0, 0, calc(var(--gb, 0) * .85)), 0 0 2px rgba(0, 0, 0, calc(var(--gb, 0) * .7));
+    transition: text-shadow .45s var(--ease);
+  }
 
   /* ---------- top line: image switch, credit, full screen ---------- */
   .top {
@@ -53,17 +63,17 @@
     touch-action: none;
   }
   .top > * { pointer-events: auto; }
-  #tabs { display: flex; gap: 22px; flex: none; }
-  #tabs button { padding: 4px 0; opacity: .45; transition: opacity .5s var(--ease); }
-  #tabs button:hover { opacity: .75; }
-  #tabs button[aria-current="true"] { opacity: 1; }
+  .tabs { display: flex; gap: 22px; flex: none; }
+  .tabs button { padding: 4px 0; opacity: .45; transition: opacity .5s var(--ease); }
+  .tabs button:hover { opacity: .75; }
+  .tabs button[aria-current="true"] { opacity: 1; }
   .side { display: flex; align-items: baseline; gap: 24px; min-width: 0; }
-  #credit { font-size: 11px; font-weight: 400; letter-spacing: 0; color: inherit; opacity: .6; text-decoration: none;
+  .credit { font-size: 11px; font-weight: 400; letter-spacing: 0; color: inherit; opacity: .6; text-decoration: none;
     white-space: nowrap; transition: opacity .4s var(--ease); }
-  #credit:hover { opacity: 1; }
+  .credit:hover { opacity: 1; }
   .mono { font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
-  #fs { padding: 4px 0; opacity: .75; white-space: nowrap; }
-  #fs:hover { opacity: 1; }
+  .fs { padding: 4px 0; opacity: .75; white-space: nowrap; }
+  .fs:hover { opacity: 1; }
 
   .ui { opacity: 0; transform: translateY(8px); transition: opacity 1s var(--ease), transform 1.2s var(--ease); }
   .ready .ui { opacity: 1; transform: none; }
@@ -83,16 +93,19 @@
   .lead.on .li { transform: none; }
   .lead.out .li { transform: translateY(105%); transition: transform .3s cubic-bezier(.55, 0, .8, .2); }
 
-  /* the dial: DL Type's two rings, seen as a 45° wedge standing in the corner; the outer zooms, the inner turns */
+  /* the dial: DL Type's two rings, a quarter of them standing in the corner; the outer zooms, the inner turns */
+  .dialbox { position: absolute; right: -4px; bottom: calc(var(--gap) + 10.5px - 8px); }
   #dial {
-    position: absolute; right: -4px; bottom: calc(var(--gap) + 10.5px - 8px);
     pointer-events: auto; touch-action: none; cursor: grab; outline: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   #dial.dr { cursor: grabbing; }
-  #dial svg { display: block; overflow: visible; }
-  #dial line { stroke: currentColor; stroke-width: 1; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
-  #dial line.mj { opacity: 1; } #dial line.mn { opacity: .75; }
+  .dialbox svg { display: block; overflow: visible; }
+  .dialbox line { stroke: currentColor; stroke-width: 1; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
+  .dialbox line.mj { opacity: 1; } .dialbox line.mn { opacity: .75; }
+  .halo .dialbox svg { filter: blur(2.5px); opacity: var(--g, 0); transition: opacity .45s var(--ease); }
+  .halo .dialbox line { stroke: var(--gc, #fff) !important; stroke-width: 5; opacity: .85 !important; }
+  .halo .dialbox path { fill: var(--gc, #fff); }
   #dial:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 
   /* ---------- the strip: a rounded glass capsule; the chosen place stands in the middle, chevrons either side ---------- */
@@ -137,8 +150,8 @@
     .lead { padding-left: 16px; }
   }
   @media (max-width: 480px) {
-    #fs { display: none; } /* the top line keeps the switch and the credit */
-    #credit { font-size: 10.5px; }
+    .fs { display: none; } /* the top line keeps the switch and the credit */
+    .credit { font-size: 10.5px; }
   }
   @media (prefers-reduced-motion: reduce) {
     #v, .ui, .place, .track, .chev, .lead .li { transition: none !important; }
@@ -148,17 +161,22 @@
 <body>
 <div id="v" aria-label="Zoomable image"></div>
 
-<header class="top blend">
-  <nav id="tabs" class="ui" aria-label="Images"></nav>
+<header class="top halo" id="topHalo" aria-hidden="true"></header>
+<header class="top blend" id="top">
+  <nav id="tabs" class="tabs ui" aria-label="Images"></nav>
   <div class="side ui d1">
-    <a id="credit" href="https://science.nasa.gov/mission/roman-space-telescope/" target="_blank" rel="noopener">NASA, STScI, Caltech/IPAC</a>
-    <button id="fs" class="mono" hidden>Full screen</button>
+    <a id="credit" class="credit" href="https://science.nasa.gov/mission/roman-space-telescope/" target="_blank" rel="noopener">NASA, STScI, Caltech/IPAC</a>
+    <button id="fs" class="fs mono" hidden>Full screen</button>
   </div>
 </header>
 
+<div class="cap halo ui" aria-hidden="true">
+  <p class="lead" id="leadHalo"></p>
+  <div class="dialbox" id="dialHalo"></div>
+</div>
 <div class="cap blend ui" id="cap">
   <p class="lead" id="lead" aria-live="polite"></p>
-  <div id="dial" tabindex="0" role="group" aria-label="Dial: the outer ring zooms, the inner ring turns the picture"></div>
+  <div class="dialbox" id="dial" tabindex="0" role="group" aria-label="Dial: the outer ring zooms, the inner ring turns the picture"></div>
 </div>
 
 <div class="pill ui" id="pill" aria-label="Places in the image">
@@ -226,7 +244,7 @@ const CONTENT = {
   ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 
   // ----- caption: cut into lines; lines sink into their masks one after another, then the new ones rise -----
-  const leadEl = $('lead');
+  const leadEl = $('lead'), leads = [leadEl, $('leadHalo')];
   let capTok = [], swapId = 0, capReady = false;
   const words = (s, k) => s.split(/\s+/).filter(Boolean).map((w) => ({ w, k }));
   const tokens = (key, text) => [...words(key, true), ...words(text, false)];
@@ -238,25 +256,27 @@ const CONTENT = {
       if (top === null || Math.abs(y - top) > 3) { rows.push([]); top = y; }
       rows[rows.length - 1].push(tok[i]);
     });
-    leadEl.innerHTML = rows.map((r) => `<span class="ln"><span class="li">${
-      r.map((t) => (t.k ? `<span class="k">${esc(t.w)}</span>` : esc(t.w))).join(' ')}</span></span>`).join('');
+    const html = rows.map((r) => `<span class="ln"><span class="li">${
+      r.map((t) => `<span class="w${t.k ? ' k' : ''}">${esc(t.w)}</span>`).join(' ')}</span></span>`).join('');
+    leads.forEach((l) => { l.innerHTML = html; });
+    if (window.__guard) window.__guard();
   }
   function enter() {
-    leadEl.querySelectorAll('.li').forEach((s, i) => { s.style.transitionDelay = reduce ? '0s' : `${i * 0.06}s`; });
+    leads.forEach((l) => l.querySelectorAll('.li').forEach((s, i) => { s.style.transitionDelay = reduce ? '0s' : `${i * 0.06}s`; }));
     void leadEl.offsetWidth;
-    leadEl.classList.remove('out'); leadEl.classList.add('on');
+    leads.forEach((l) => { l.classList.remove('out'); l.classList.add('on'); });
   }
   function setCaption(tok) {
     const id = ++swapId; capTok = tok;
     const old = [...leadEl.querySelectorAll('.li')];
     if (!old.length || reduce || !leadEl.classList.contains('on')) { build(tok); if (capReady) enter(); return; }
-    old.forEach((s, i) => { s.style.transitionDelay = `${i * 0.035}s`; });
-    leadEl.classList.remove('on'); leadEl.classList.add('out');
+    leads.forEach((l) => l.querySelectorAll('.li').forEach((s, i) => { s.style.transitionDelay = `${i * 0.035}s`; }));
+    leads.forEach((l) => { l.classList.remove('on'); l.classList.add('out'); });
     // the new words come in when the last old line has gone (or a little later, if the frame rate drops)
     let done = false;
     const next = () => {
       if (done || id !== swapId) return; done = true;
-      leadEl.classList.remove('out'); build(capTok);
+      leads.forEach((l) => l.classList.remove('out')); build(capTok);
       requestAnimationFrame(() => { if (id === swapId) enter(); });
     };
     old[old.length - 1].addEventListener('transitionend', next, { once: true });
@@ -275,9 +295,9 @@ const CONTENT = {
   }
   const names = Object.keys(CONTENT).filter((n) => tiles[n]);
 
-  const crossOrigin = names.some((n) => new URL(tiles[n].url, location.href).origin !== location.origin);
+  // the 2D drawer: the page reads the picture's tones from it (tiles from another host would need CORS for that)
   const viewer = OpenSeadragon({
-    ...(crossOrigin ? { drawer: 'canvas' } : {}),
+    drawer: 'canvas',
     element: $('v'),
     prefixUrl: 'assets/images/',
     showNavigationControl: false,
@@ -356,6 +376,15 @@ const CONTENT = {
   function interacted() { stopFlight(); touched = true; }
   ['canvas-press', 'canvas-scroll', 'canvas-pinch', 'canvas-drag', 'canvas-key'].forEach((e) => viewer.addHandler(e, interacted));
 
+  // the top line's dark copy follows the line itself
+  function syncTop() {
+    const c = $('top').cloneNode(true);
+    c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+    c.querySelectorAll('a, button').forEach((e) => { e.setAttribute('tabindex', '-1'); e.removeAttribute('href'); });
+    $('topHalo').replaceChildren(...c.childNodes);
+    if (window.__guard) window.__guard();
+  }
+
   // ----- fullscreen -----
   const fs = $('fs');
   const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
@@ -367,7 +396,7 @@ const CONTENT = {
       else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement);
     };
     fs.addEventListener('click', toggleFs);
-    const label = () => { fs.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Exit full screen' : 'Full screen'; };
+    const label = () => { fs.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Exit full screen' : 'Full screen'; syncTop(); };
     document.addEventListener('fullscreenchange', label);
     document.addEventListener('webkitfullscreenchange', label);
     label();
@@ -398,7 +427,7 @@ const CONTENT = {
   // Turn a ring with the finger; let go, and it settles in the nearest notch. Double tap: the outer ring
   // takes the whole picture back, the inner one stands it straight.
   const dial = $('dial');
-  const R0 = 70, R1 = 48, M = 4, B = 8, HW = R0 + 8, HT = Math.ceil(R0 * Math.SQRT1_2) + 8;
+  const R0 = 70, R1 = 48, M = 4, B = 8, HW = R0 + 8, HT = R0 + 8;
   const ZS = 30, ZN = ZS / 4, TN = 15;
   {
     const tick = (a, r0, r1, c) => { a = a * Math.PI / 180;
@@ -406,12 +435,13 @@ const CONTENT = {
     let to = '', ti = '';
     for (let i = 0; i < 360 / ZN; i++) { const mj = i % 4 === 0; to += tick(180 - i * ZN, mj ? R0 - 12 : R0 - 6, R0, mj ? 'mj' : 'mn'); }
     for (let i = 0; i < 360 / TN; i++) { const mj = i % 6 === 0; ti += tick(180 - i * TN, mj ? R1 - 11 : R1 - 6, R1, mj ? 'mj' : 'mn'); }
-    dial.innerHTML = `<svg width="${HW + M}" height="${HT + B}" viewBox="${-HW} ${-HT} ${HW + M} ${HT + B}" aria-hidden="true">
-      <defs><clipPath id="dialc"><path d="M1.5 1.5H-400V-400.5Z"/></clipPath></defs>
-      <g clip-path="url(#dialc)"><g class="go">${to}</g><g class="gi">${ti}</g></g>
+    const svg = (id) => `<svg width="${HW + M}" height="${HT + B}" viewBox="${-HW} ${-HT} ${HW + M} ${HT + B}" aria-hidden="true">
+      <defs><clipPath id="${id}"><path d="M1.5 1.5H-400V-400H1.5Z"/></clipPath></defs>
+      <g clip-path="url(#${id})"><g class="go">${to}</g><g class="gi">${ti}</g></g>
       <path d="M${-R0 - 6} -3.2l5 3.2l-5 3.2z" fill="currentColor"/><path d="M${-R1 - 7} -3.2l5 3.2l-5 3.2z" fill="currentColor"/></svg>`;
+    dial.innerHTML = svg('dialc'); $('dialHalo').innerHTML = svg('dialh');
   }
-  const gO = dial.querySelector('.go'), gI = dial.querySelector('.gi');
+  const gO = document.querySelectorAll('.dialbox .go'), gI = document.querySelectorAll('.dialbox .gi');
   const RG = {
     o: { a: 0, raw: 0, v: 0, tgt: null, step: ZN, n: 0, lo: -30, hi: 300 },
     i: { a: 0, raw: 0, v: 0, tgt: null, step: TN, n: 0, lo: -Infinity, hi: Infinity }
@@ -434,7 +464,10 @@ const CONTENT = {
     driving = false;
     const n = Math.round(q.a / q.step); if (n !== q.n) { q.n = n; hap(); }
   }
-  const drawDial = () => { gO.setAttribute('transform', `rotate(${RG.o.a.toFixed(2)})`); gI.setAttribute('transform', `rotate(${RG.i.a.toFixed(2)})`); };
+  const drawDial = () => {
+    gO.forEach((g) => g.setAttribute('transform', `rotate(${RG.o.a.toFixed(2)})`));
+    gI.forEach((g) => g.setAttribute('transform', `rotate(${RG.i.a.toFixed(2)})`));
+  };
   // the picture zoomed by itself (pinch, wheel, a flight): the outer ring follows
   viewer.addHandler('zoom', (e) => {
     if (driving || !currentName || (DR.on && DR.k === 'o') || RG.o.tgt != null) return;
@@ -511,6 +544,54 @@ const CONTENT = {
     if (!d) return; e.preventDefault(); e.stopPropagation(); interacted(); if (k === 'o') zoomRange();
     settle(k, (q.tgt != null ? q.tgt : Math.round(q.a / q.step) * q.step) + d * q.step);
   });
+
+  // ----- grey guard: read the picture behind each word, set the haze under it -----
+  const probe = document.createElement('canvas'), pctx = probe.getContext('2d', { willReadFrequently: true });
+  const PS = 1 / 6;               // the picture is read at a sixth of the screen's size: enough for a word
+  let probeOk = true, gT = 0, gLast = 0;
+  function haze(L) {               // tone behind a word (0 dark, 1 bright) -> light and dark haze, 0..1
+    const ramp = (x, a, b) => clamp((x - a) / (b - a), 0, 1);
+    if (L >= .42) return { gw: Math.min(ramp(L, .38, .46), 1 - ramp(L, .7, .8)), gb: 0 };
+    return { gw: 0, gb: Math.min(ramp(L, .2, .28), 1 - ramp(L, .38, .42)) };
+  }
+  function guard() {
+    gT = 0; gLast = performance.now();
+    const src = viewer.drawer && viewer.drawer.canvas;
+    if (!probeOk || !src || !src.width) return;
+    const w = Math.max(1, Math.round(innerWidth * PS)), h = Math.max(1, Math.round(innerHeight * PS));
+    if (probe.width !== w || probe.height !== h) { probe.width = w; probe.height = h; }
+    let px;
+    try { pctx.clearRect(0, 0, w, h); pctx.drawImage(src, 0, 0, w, h); px = pctx.getImageData(0, 0, w, h).data; }
+    catch (e) { probeOk = false; return; }
+    const tone = (r) => {
+      const x0 = clamp(Math.floor(r.left * PS), 0, w - 1), x1 = clamp(Math.ceil(r.right * PS), x0 + 1, w);
+      const y0 = clamp(Math.floor(r.top * PS), 0, h - 1), y1 = clamp(Math.ceil(r.bottom * PS), y0 + 1, h);
+      let s = 0, n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; s += .2126 * px[i] + .7152 * px[i + 1] + .0722 * px[i + 2]; n++; }
+      return n ? s / n / 255 : 0;
+    };
+    const pairs = (a, b) => a.forEach((e, i) => { const t = b[i]; if (!t) return; const g = haze(tone(e.getBoundingClientRect()));
+      t.style.setProperty('--gw', g.gw.toFixed(2)); t.style.setProperty('--gb', g.gb.toFixed(2)); });
+    // a word's tone is half its own, half its line's, so neighbours don't flicker apart
+    const hw = [...leads[1].querySelectorAll('.w')];
+    let wi = 0;
+    leads[0].querySelectorAll('.li').forEach((li) => {
+      const lt = tone(li.getBoundingClientRect());
+      li.querySelectorAll('.w').forEach((e) => { const t = hw[wi++]; if (!t) return;
+        const g = haze(.5 * tone(e.getBoundingClientRect()) + .5 * lt);
+        t.style.setProperty('--gw', g.gw.toFixed(2)); t.style.setProperty('--gb', g.gb.toFixed(2)); });
+    });
+    pairs([...$('top').querySelectorAll('button, a')], [...$('topHalo').querySelectorAll('button, a')]);
+    const dg = haze(tone(dial.getBoundingClientRect())), dh = $('dialHalo');
+    dh.style.setProperty('--g', Math.max(dg.gw, dg.gb).toFixed(2)); dh.style.setProperty('--gc', dg.gb > dg.gw ? '#000' : '#fff');
+  }
+  // while the picture moves, a look every 150 ms is enough; once more when it rests
+  const askGuard = () => { if (gT) return; gT = setTimeout(guard, Math.max(0, 150 - (performance.now() - gLast))); };
+  window.__guard = askGuard;
+  viewer.addHandler('update-viewport', askGuard);
+  viewer.addHandler('animation-finish', () => setTimeout(guard, 60));
+  viewer.addHandler('tile-drawn', askGuard);
+  addEventListener('resize', askGuard);
 
   // ----- tabs -----
   const tabs = $('tabs');
@@ -662,6 +743,7 @@ const CONTENT = {
     const wasFirst = first; first = false;
     currentName = name; place = -1;
     [...tabs.children].forEach((b) => b.setAttribute('aria-current', String(b.dataset.name === name)));
+    syncTop();
     document.title = `${c.title} — Roman Space Telescope`;
     $('credit').href = c.page;
 
