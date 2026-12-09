@@ -87,7 +87,7 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
   :root {
     --menu: min(440px, calc(100vw - 64px));
     --slide: cubic-bezier(.6, 0, .2, 1);          /* starts gently, settles softly: no jolt when the page sets off */
-    --m-bg: #1b1b1a;                               /* dark grey, not black */
+    --m-bg: #0d0d0c;                               /* almost black, not quite */
     --m-ink: rgba(233, 233, 230, .88);
     --m-text: rgba(233, 233, 230, .58);
     --m-quiet: rgba(233, 233, 230, .36);
@@ -97,8 +97,11 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
   #app { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: var(--void);
     will-change: transform; transform: translate3d(0, 0, 0); transition: transform .9s var(--slide); }
   .menu-open #app { transform: translate3d(var(--menu), 0, 0); }
-  #app::before { content: ""; position: absolute; z-index: 60; left: 0; top: 0; bottom: 0; width: 1px; pointer-events: none;
-    background: rgba(255, 255, 255, .12); opacity: 0; transition: opacity .9s var(--slide); }
+  /* with the menu open the page has rounded corners and a thin edge on the left. The corners are filled in the menu's colour
+     from outside the curve, and only their opacity changes, so the picture is never redrawn */
+  #app::before { content: ""; position: absolute; z-index: 60; inset: 0; pointer-events: none; border-radius: 16px;
+    border-left: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 0 0 40px var(--m-bg);
+    opacity: 0; transition: opacity .9s var(--slide); }
   .menu-open #app::before { opacity: 1; }
   #shade { position: absolute; inset: 0; z-index: 50; display: none; cursor: pointer; touch-action: none; }
   .menu-open #shade { display: block; }
