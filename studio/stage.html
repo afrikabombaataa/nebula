@@ -20,6 +20,9 @@
     --low: 168px;      /* and of the title and channel line at the bottom */
     --pill: 46px;
     --gap: 12px;
+    /* the caption: centred in the column left of the dial, its last line right above the strip */
+    --ll: 24px; --lr: 136px; --lgap: 12px; --la: center; --lfs: 22px; --llh: 27px;
+    --lsh: 0 0 2px rgba(0, 0, 0, .3), 0 1px 10px rgba(0, 0, 0, .22);   /* only round the letters, no shade under the text */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 432px; height: 768px; background: var(--void); overflow: hidden; }
@@ -58,14 +61,10 @@
   .ui { opacity: 0; }
 
   /* ---------- the caption: large, centred, typed ---------- */
-  /* under the words the picture goes a little out of focus and a little darker, with no edge to it */
-  #shade { position: fixed; z-index: 2; left: 50%; top: 48%; width: 620px; height: 420px; transform: translate(-50%, -50%);
-    -webkit-backdrop-filter: blur(9px) brightness(.66) saturate(1.15); backdrop-filter: blur(9px) brightness(.66) saturate(1.15);
-    -webkit-mask-image: radial-gradient(closest-side, #000 22%, rgba(0, 0, 0, .55) 52%, transparent 100%);
-    mask-image: radial-gradient(closest-side, #000 22%, rgba(0, 0, 0, .55) 52%, transparent 100%); opacity: 0; }
-  #lead { position: fixed; z-index: 3; left: 50%; top: 48%; width: 344px; transform: translate(-50%, -50%); text-align: center;
-    font-size: 23px; line-height: 28px; font-weight: 500; letter-spacing: -0.014em; color: #fff; text-wrap: balance;
-    text-shadow: 0 0 20px rgba(0, 0, 0, .45), 0 0 5px rgba(0, 0, 0, .3); }
+  /* the caption: large, typed, right above the strip, on the bare picture */
+  #lead { position: fixed; z-index: 3; left: var(--ll); right: var(--lr); bottom: calc(var(--low) + var(--pill) + var(--lgap));
+    text-align: var(--la); font-size: var(--lfs); line-height: var(--llh); font-weight: 500; letter-spacing: -0.014em; color: #fff;
+    text-wrap: balance; text-shadow: var(--lsh); }
   #lead .w, #card .w { visibility: hidden; }
   #lead .w.on, #card .w.on { visibility: visible; }
 
@@ -117,7 +116,6 @@
   <div class="side ui" id="side"><span class="credit">NASA, STScI, Caltech/IPAC</span><span class="plus"></span></div>
 </header>
 
-<div id="shade"></div>
 <p id="lead"></p>
 <div class="cap fx xs ui"><div class="dialbox" id="dialS"></div></div>
 <div class="cap fx x0 ui"><div class="dialbox" id="dial"></div></div>
@@ -368,7 +366,7 @@ function drawStrip(t, k) {
 }
 
 // ===== the caption: every word stands hidden in its place, then they show one after another =====
-const lead = $('lead'), shade = $('shade');
+const lead = $('lead');
 let leadKey = '';
 function drawLead(t) {
   let cur = null, k = -1, n = -1;
@@ -382,10 +380,6 @@ function drawLead(t) {
     const shown = 1 + Math.floor((t - cur.type + 1e-6) / TL.step);
     [...lead.children].forEach((w, i) => w.classList.toggle('on', i < shown));
   }
-  // a soft shade under the words, so they read over the bright cloud
-  let s = 0;
-  TL.scenes.forEach((sc) => sc.stops.forEach((st) => { if (st.text) s = Math.max(s, Math.min(prog(t, st.type - .15, .5), 1 - prog(t, st.clear - .05, .35))); }));
-  shade.style.opacity = (s * s * (3 - 2 * s)).toFixed(3);
 }
 
 // ===== the last card: typed too =====
