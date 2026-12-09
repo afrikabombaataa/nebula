@@ -26,7 +26,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-urw-base35 > /dev/null
-          pip install -q "pyvips[binary]" pillow numpy
+          pip install -q "pyvips[binary]" pillow numpy playwright
+          playwright install --with-deps chromium > /dev/null
 
       - name: Restore full-resolution pyramids
         uses: actions/cache@v4

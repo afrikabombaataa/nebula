@@ -1,5 +1,8 @@
 """Studio: previews, stills and the Short, rendered from the full-resolution images.
 
+The Short (job "short") is filmed on studio/stage.html: the site's own interface, in a headless
+browser, over frames of the picture rendered here.
+
 Runs in GitHub Actions (studio.yml). Reads studio/job.json, writes into out/.
 Camera: centre (cx, cy) and view width w, all as fractions of the image width
 (cy as a fraction of the image height). Output width shows exactly w.
@@ -246,6 +249,8 @@ def main():
         render(job["render"])
     if job.get("film"):
         film(job["film"])
+    if job.get("short"):
+        short(job["short"])
     (OUT / "job.json").write_text(json.dumps(job, indent=2))
 
 
@@ -415,6 +420,166 @@ def film(spec):
             p.unlink()
         lst.unlink()
         print("film done:", spec["out"], flush=True)
+
+
+# ---------- the Short: the site's interface (stage.html) over frames of the full picture ----------
+
+def short(spec):
+    """Timeline first: every stop has the moment the strip chooses it, the flight, the typed caption.
+    Then each frame: the picture from the pyramid goes to stage.html, the browser lays the interface over it
+    (glass, blended dial, typed words) and the screenshot goes to ffmpeg."""
+    import functools
+    import http.server
+    import os
+    import threading
+    from playwright.sync_api import sync_playwright
+
+    W, H, fps = spec["W"], spec["H"], spec.get("fps", 30)
+    lift0 = spec.get("lift", 0.25)          # places stand this far above the middle (of the frame's height): the words are in the middle
+    hold_t = spec.get("intro_hold", 5.85)   # the preloader, as on the site
+    tl = {"step": spec.get("type_step", 0.06), "scenes": []}
+    cams, t = [], 0.0
+
+    for si, sc in enumerate(spec["scenes"]):
+        src = Source(sc["image"])
+        aspect = src.H / src.W
+        stops = sc["stops"]
+        last_scene = si == len(spec["scenes"]) - 1
+
+        def view(p, w=None, aspect=aspect):
+            w = w or p["w"]
+            return {"cx": p["cx"], "cy": p["cy"] + p.get("lift", lift0) * w * H / W / aspect, "w": w}
+
+        whole = stops[0]
+        items = [s["name"] for s in stops] + ([sc["next"]] if sc.get("next") else [])
+        t0, shots, marks = t, [], []
+        if si == 0:
+            # behind the preloader the picture waits at its heart; as the screen opens it draws back to the whole
+            start = dict(sc["intro"])
+            shots.append({"type": "drift", "dur": hold_t, "to": start})
+            shots.append({"dur": 5.2, "ease": [0.35, 0, 0.08, 1], "to": view(whole)})
+            ready = hold_t + 1.8
+            tl["ready"] = ready
+            reveal, arrive, typ = ready, hold_t + 5.2, hold_t + 3.7   # the words wait for the map to fade
+        else:
+            end = view(whole)
+            start = {**end, "w": end["w"] * 0.72}
+            shots.append({"dur": 2.6, "ease": [0.3, 0, 0.1, 1], "to": end})
+            reveal, arrive, typ = t0 + 0.05, t0 + 2.6, t0 + 0.9
+        for i, s in enumerate(stops):
+            if i:
+                fly = s.get("fly", spec.get("fly", 2.9))
+                shots.append({"dur": fly, "ease": [0.45, 0, 0.15, 1], "to": view(s)})
+                sel, arrive = t, t + fly
+                typ = arrive - 0.5
+            else:
+                sel = t0
+            hold = s.get("hold", spec.get("hold", 3.3))
+            shots.append({"type": "drift", "dur": hold, "to": view(s, s["w"] * s.get("drift", 0.93))})
+            t = arrive + hold
+            marks.append({"t": round(sel, 3), "item": i, "text": s.get("text"), "type": round(typ, 3), "clear": round(t, 3)})
+        out = t
+        if not last_scene:
+            marks.append({"t": round(out, 3), "item": len(items) - 1, "text": None})   # the strip leads on to the next picture
+        shots.append({"type": "drift", "dur": 0.8, "to": shots[-1]["to"]})   # the picture stands still while it fades
+        t = out + (0.5 if last_scene else 0.7)
+        at, _ = camera(shots, start, aspect)
+        cams.append({"src": src, "aspect": aspect, "at": at, "t0": t0, "out": out, "safe": sc["safe"], "home": view(whole)["w"]})
+        tl["scenes"].append({"name": sc["image"], "title": sc["title"], "t0": round(t0, 3), "out": round(out, 3),
+                             "reveal": round(reveal, 3), "items": items, "stops": marks})
+    tl["uiOut"] = round(cams[-1]["out"] - 0.1, 3)
+    card = spec["card"]
+    tl["card"] = {"t": round(t, 3), "type": round(t + 0.25, 3), "step": card.get("step", 0.09), "lines": card["lines"]}
+    total = t + card["dur"]
+    (OUT / "timeline.json").write_text(json.dumps(tl, indent=1))
+    print(f"short: {total:.1f} s, {int(round(total * fps))} frames", flush=True)
+
+    def picture(tt):
+        """The frame of the picture at time tt (JPEG bytes) and the camera's zoom; None while nothing of it shows."""
+        k = max(i for i, c in enumerate(cams) if tt >= c["t0"])
+        c = cams[k]
+        cx, cy, w = c["at"](tt - c["t0"])
+        x0, y0, x1, y1 = c["safe"]
+        w = min(w, x1 - x0, (y1 - y0) * c["aspect"] * W / H)
+        hf = w * H / W / c["aspect"]
+        cx = min(max(cx, x0 + w / 2), x1 - w / 2)
+        cy = min(max(cy, y0 + hf / 2), y1 - hf / 2)
+        cam = {"w": w, "home": c["home"]}
+        if (k == 0 and tt < hold_t - 0.05) or tt > c["out"] + 0.62:
+            return None, cam
+        return c["src"].frame(W, H, cx, cy, w).jpegsave_buffer(Q=97, subsample_mode="off"), cam
+
+    # the stage is served from here, and so is the current frame of the picture
+    frames = {}
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def do_GET(self):
+            if self.path.startswith("/frame/"):
+                data = frames.get(self.path)
+                if data is None:
+                    self.send_error(404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            super().do_GET()
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    scale = W / 432
+
+    with sync_playwright() as pw:
+        opts = {"args": ["--no-sandbox", "--force-color-profile=srgb", "--font-render-hinting=none"]}
+        if os.environ.get("CHROME"):
+            opts["executable_path"] = os.environ["CHROME"]
+        browser = pw.chromium.launch(**opts)
+        page = browser.new_context(viewport={"width": 432, "height": round(H / scale)}, device_scale_factor=scale).new_page()
+        page.on("pageerror", lambda e: print("stage error:", e, flush=True))
+        page.goto(f"http://127.0.0.1:{srv.server_address[1]}/studio/stage.html")
+        page.evaluate("tl => setup(tl)", tl)
+
+        def shot(i, tt):
+            data, cam = picture(tt)
+            key = -1
+            if data is not None:
+                frames.clear()
+                frames[f"/frame/{i}.jpg"] = data
+                key = i
+            page.evaluate("([t, cam, f]) => renderAt(t, cam, f)", [tt, cam, key])
+            return page.screenshot(type="png")
+
+        for n, tt in enumerate(spec.get("contact", [])):
+            (OUT / f"t{tt:05.1f}.png").write_bytes(shot(100000 + n, tt))
+            print("still", tt, flush=True)
+        if not spec.get("stills_only"):
+            tmp = OUT / f"_{spec['out']}"
+            ff = subprocess.Popen([
+                "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
+                "-c:v", "libx264", "-crf", str(spec.get("crf", 17)), "-preset", "medium", "-pix_fmt", "yuv420p",
+                "-movflags", "+faststart", "-f", "mp4", str(tmp)], stdin=subprocess.PIPE)
+            n, t0 = int(round(total * fps)), time.time()
+            for i in range(n):
+                im = pyvips.Image.new_from_buffer(shot(i, i / fps), "")
+                if im.width != W or im.height != H:
+                    raise SystemExit(f"screenshot is {im.width} x {im.height}")
+                ff.stdin.write(im.extract_band(0, n=3).write_to_memory())
+                if i % 90 == 0:
+                    print(f"frame {i}/{n}  {time.time() - t0:.0f}s", flush=True)
+            ff.stdin.close()
+            if ff.wait() != 0:
+                raise SystemExit("ffmpeg failed")
+            tmp.rename(OUT / spec["out"])
+            print(f"short done: {spec['out']} in {time.time() - t0:.0f}s", flush=True)
+        browser.close()
+    srv.shutdown()
 
 
 def probe(names):
