@@ -2,7 +2,7 @@
 
 ![Orion Nebula seen by NASA's Roman Space Telescope](assets/preview.jpg)
 
-**[Open the zoomable images](https://nebula.vessel7.com/)**
+**[Open the zoomable images](https://nebula.vessel7.com/)** (the GitHub Pages address sends you there too)
 
 The first images from NASA's Nancy Grace Roman Space Telescope are too big for any screen.
 Orion is 55,320 × 57,844 pixels, Carina 45,680 × 28,406. This page loads only the part
