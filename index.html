@@ -19,190 +19,217 @@
   :root {
     --void: #050505;
     --ink: #E9E9E6;
+    --ash: rgba(233, 233, 230, .52);
+    --line: rgba(233, 233, 230, .12);
     --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --ease: cubic-bezier(.16, 1, .3, 1);
     --pad: clamp(16px, 2.4vw, 32px);
+    --edge: 10px; /* legend margin on phones */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: var(--void); overflow: hidden; }
   body {
     font: 500 15px/1.3 var(--font); letter-spacing: -0.01em; color: var(--ink);
     -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   }
-  button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
   button:focus-visible, a:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
 
   #v { position: fixed; inset: 0; opacity: 0; transition: opacity 1.6s var(--ease); }
   .lit #v { opacity: 1; }
   .switching #v { opacity: 0; transition-duration: .6s; }
 
-  /* soft overlays under the text, so captions never melt into bright cloud */
-  .veil { position: fixed; left: 0; right: 0; z-index: 1; pointer-events: none;
+  /* a soft shade under the image switch, so it reads over bright cloud */
+  .veil { position: fixed; left: 0; right: 0; top: 0; height: 22vh; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(5,5,5,.5) 0%, rgba(5,5,5,0) 100%);
     opacity: 0; transition: opacity 1.2s var(--ease); }
-  .veil.bottom-v { bottom: 0; height: 62vh;
-    background: linear-gradient(to top, rgba(5,5,5,.78) 0%, rgba(5,5,5,.5) 38%, rgba(5,5,5,0) 100%); }
-  .veil.top-v { top: 0; height: 22vh;
-    background: linear-gradient(to bottom, rgba(5,5,5,.5) 0%, rgba(5,5,5,0) 100%); }
   .lit .veil { opacity: 1; }
-  .collapsed .veil { opacity: 0; transition-duration: .6s; }
 
-  /* bars hold all text; nothing is positioned absolutely */
-  .bar {
-    position: fixed; left: 0; right: 0; z-index: 2; pointer-events: none;
-    padding-left: max(var(--pad), env(safe-area-inset-left));
-    padding-right: max(var(--pad), env(safe-area-inset-right));
-  }
-  .bar > * { pointer-events: auto; }
-  .bar { text-shadow: 0 0 18px rgba(0, 0, 0, .45), 0 0 2px rgba(0, 0, 0, .25); } /* legibility over bright cloud */
+  /* ---------- top: image switch and full screen ---------- */
   .top {
-    top: 0; display: flex; justify-content: space-between; align-items: baseline;
-    padding-top: max(var(--pad), env(safe-area-inset-top));
+    position: fixed; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none;
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left));
+    text-shadow: 0 0 18px rgba(0, 0, 0, .45), 0 0 2px rgba(0, 0, 0, .25);
+    touch-action: none;
   }
-  .bottom { bottom: 0; padding-bottom: max(var(--pad), env(safe-area-inset-bottom)); }
-  .fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 1s var(--ease); }
-  .fold-in { min-height: 0; overflow: hidden; }
-  .content { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px 48px; padding-bottom: 20px; }
-  .corner { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-
-  .mask { display: block; overflow: hidden; padding-bottom: .06em; }
-  .in { display: block; transform: translateY(105%); transition: transform 1.3s var(--ease); }
-  .shown .in { transform: none; }
-  .leave .in { transform: translateY(-105%); transition: transform .5s cubic-bezier(.7, 0, .84, 0); }
-
-  h1 {
-    font-weight: 500; font-size: clamp(42px, 6.6vw, 112px); line-height: .92; letter-spacing: -0.045em;
-    text-wrap: balance; max-width: 11ch;
-  }
-  h1 .sub { opacity: .42; }
-  #lead { margin-top: 18px; max-width: 34ch; font-weight: 400; font-size: clamp(14px, 1.15vw, 17px); line-height: 1.38; letter-spacing: -0.005em; opacity: .86; }
-  #lead .in { transition-delay: .12s; }
+  .top > * { pointer-events: auto; }
+  #tabs { display: flex; gap: 22px; }
+  #tabs button { padding: 4px 0; opacity: .42; transition: opacity .5s var(--ease); }
+  #tabs button:hover { opacity: .75; }
+  #tabs button[aria-current="true"] { opacity: 1; }
+  .mono { font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
+  #fs { padding: 4px 0; opacity: .7; }
+  #fs:hover { opacity: 1; }
 
   .ui { opacity: 0; transform: translateY(8px); transition: opacity 1s var(--ease), transform 1.2s var(--ease); }
   .ready .ui { opacity: 1; transform: none; }
   .ready .ui.d1 { transition-delay: .08s; }
-  .ready .ui.d2 { transition-delay: .16s; }
 
-  /* folded: text sinks into its masks, the rows close, only the plus stays */
-  .collapsed .fold { grid-template-rows: 0fr; transition: grid-template-rows .8s var(--ease) .18s; }
-  .collapsed #title .in, .collapsed #lead .in { transform: translateY(105%); transition: transform .45s cubic-bezier(.7, 0, .84, 0); }
-  .collapsed .ui { opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .35s ease, transform .5s ease; }
-  .collapsed .ui.keep { opacity: 1; transform: none; pointer-events: auto; }
-
-  #more {
-    position: relative; width: 36px; height: 36px; margin-left: -2px; border-radius: 50%;
-    border: 1px solid rgba(233, 233, 230, .75); flex: none;
-    filter: drop-shadow(0 0 8px rgba(0, 0, 0, .5));
-    transform: rotate(45deg); transition: transform .7s var(--ease), border-color .4s var(--ease);
+  /* ---------- legend: the map key in the corner ---------- */
+  .legend {
+    position: fixed; z-index: 3;
+    left: max(var(--pad), env(safe-area-inset-left));
+    bottom: max(var(--pad), env(safe-area-inset-bottom));
+    width: 384px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(10, 10, 10, .5);
+    /* the cloud behind is dimmed first, so text keeps its contrast over the brightest core */
+    -webkit-backdrop-filter: blur(24px) saturate(1.15) brightness(.72);
+    backdrop-filter: blur(24px) saturate(1.15) brightness(.72);
+    overflow: hidden;
+    touch-action: none;
+    opacity: 0; transform: translateY(16px);
+    transition: opacity 1.1s var(--ease), transform 1.3s var(--ease);
   }
-  #more::before, #more::after {
-    content: ""; position: absolute; left: 50%; top: 50%; width: 13px; height: 1px;
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .legend { background: rgba(10, 10, 10, .86); }
+  }
+  .ready .legend { opacity: 1; transform: none; }
+
+  .head {
+    display: flex; align-items: flex-start; gap: 14px; width: 100%;
+    padding: 15px 14px 15px 18px;
+  }
+  .name { flex: 1; min-width: 0; padding-top: 5px; font-size: 15px; line-height: 1.3; letter-spacing: -0.012em; }
+  .name .sub { color: var(--ash); }
+
+  /* plus and minus: the vertical bar folds away when the legend is open */
+  .pm {
+    position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid rgba(233, 233, 230, .26); transition: border-color .4s var(--ease);
+  }
+  .pm::before, .pm::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 1px;
     background: var(--ink); transform: translate(-50%, -50%);
+    transition: transform .7s var(--ease);
   }
-  #more::after { transform: translate(-50%, -50%) rotate(90deg); }
-  #more:hover { border-color: var(--ink); }
-  .collapsed #more { transform: none; }
+  .pm::after { transform: translate(-50%, -50%) rotate(90deg) scaleX(0); }
+  .collapsed .pm::after { transform: translate(-50%, -50%) rotate(90deg); }
+  .head:hover .pm { border-color: rgba(233, 233, 230, .6); }
 
-  #tabs { display: flex; gap: 22px; }
-  #tabs button, #chapters button { padding: 4px 0; opacity: .42; transition: opacity .5s var(--ease); }
-  #tabs button:hover, #chapters button:hover { opacity: .75; }
-  #tabs button[aria-current="true"], #chapters button[aria-current="true"] { opacity: 1; }
+  .fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .9s var(--ease); }
+  .fold-in { min-height: 0; overflow: hidden; }
+  .body { padding: 0 18px 16px; transition: opacity .6s var(--ease) .18s; }
+  .collapsed .fold { grid-template-rows: 0fr; transition-duration: .7s; }
+  .collapsed .body { opacity: 0; transition: opacity .25s ease; }
 
-  .mono { font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
-  #fs { padding: 4px 0; }
-  .ready #fs { opacity: .7; }
-  .ready #fs:hover { opacity: 1; }
-  .collapsed #fs { opacity: 0; pointer-events: none; }
+  #lead { font-weight: 400; font-size: 14px; line-height: 1.5; letter-spacing: -0.003em; color: rgba(233, 233, 230, .76); max-width: 48ch; }
 
-  #chapters { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-  .meta { display: flex; gap: 20px; align-items: baseline; white-space: nowrap; }
-  #hint { opacity: .6; transition: opacity .8s var(--ease); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  .chip {
+    height: 30px; padding: 0 12px; border-radius: 15px;
+    border: 1px solid rgba(233, 233, 230, .16); background: rgba(233, 233, 230, .035);
+    font-size: 13px; line-height: 28px; white-space: nowrap; color: rgba(233, 233, 230, .8);
+    transition: background-color .5s var(--ease), border-color .5s var(--ease), color .5s var(--ease),
+                opacity .9s var(--ease), transform 1.1s var(--ease);
+  }
+  .chip:hover { border-color: rgba(233, 233, 230, .42); color: var(--ink); }
+  .chip[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: #0A0A0A; }
+  .chip.pre { opacity: 0; transform: translateY(6px); transition: none; }
+
+  .foot {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(233, 233, 230, .08);
+  }
+  #credit { font-size: 11px; font-weight: 400; color: var(--ash); text-decoration: none; transition: color .4s var(--ease); }
+  #credit:hover { color: var(--ink); }
+  #hint { font-size: 10px; color: var(--ash); transition: opacity .8s var(--ease); }
   #hint.gone { opacity: 0; }
-  #credit { font-size: 11px; font-weight: 400; color: inherit; opacity: .55; text-decoration: none; }
-  #credit:hover { opacity: .9; }
+
+  /* text rises out of its mask, and sinks back into it */
+  .mask { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+  .in { display: block; transform: translateY(105%); transition: transform 1.2s var(--ease); }
+  .shown .in { transform: none; }
+  .leave .in { transform: translateY(105%); transition: transform .42s cubic-bezier(.7, 0, .84, 0); }
+  body:not(.ready) .legend .in { transform: translateY(105%); }
+  .ready .name .in { transition-delay: .12s; }
+  .ready .lead .in { transition-delay: .2s; }
+  .ready .leave .in { transition-delay: 0s; }
 
   @media (max-width: 760px) {
-    .content { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 16px; }
-    #chapters {
-      flex-direction: row; gap: 18px; overflow-x: auto; scrollbar-width: none;
-      margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad);
-    }
-    #chapters::-webkit-scrollbar { display: none; }
-    #chapters button { white-space: nowrap; }
-    #lead { margin-top: 12px; }
+    .legend { left: max(var(--edge), env(safe-area-inset-left)); right: max(var(--edge), env(safe-area-inset-right));
+      bottom: max(var(--edge), env(safe-area-inset-bottom)); width: auto; border-radius: 18px; }
+    .head { padding: 13px 12px 13px 16px; }
+    .body { padding: 0 16px 14px; }
+    .chips { margin-top: 14px; }
+    .foot { margin-top: 14px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #v, .in, .ui, #hint, .fold, #more, .veil { transition: none !important; }
+    #v, .in, .ui, #hint, .fold, .body, .pm::after, .legend, .chip, .veil { transition: none !important; }
   }
 </style>
 </head>
 <body>
 <div id="v" aria-label="Zoomable image"></div>
-<div class="veil top-v" aria-hidden="true"></div>
-<div class="veil bottom-v" aria-hidden="true"></div>
+<div class="veil" aria-hidden="true"></div>
 
-<header class="bar top">
+<header class="top">
   <nav id="tabs" class="ui" aria-label="Images"></nav>
-  <button id="fs" class="mono ui d1" hidden>Fullscreen</button>
+  <button id="fs" class="mono ui d1" hidden>Full screen</button>
 </header>
 
-<footer class="bar bottom">
-  <div class="fold"><div class="fold-in"><div class="content">
-    <div>
-      <h1 id="title" class="mask"><span class="in"></span></h1>
-      <p id="lead" class="mask"><span class="in"></span></p>
-    </div>
-    <nav id="chapters" class="ui d1" aria-label="Places in the image"></nav>
-  </div></div></div>
-  <div class="corner">
-    <button id="more" class="ui keep d2" aria-expanded="true" aria-label="Hide captions"></button>
-    <div class="meta ui d2">
-      <span id="hint" class="mono"></span>
+<section class="legend" id="legend" aria-label="About this image">
+  <button class="head" id="head" aria-expanded="true" aria-controls="legend-body">
+    <span class="name mask" id="name"><span class="in"></span></span>
+    <span class="pm" aria-hidden="true"></span>
+  </button>
+  <div class="fold" id="legend-body"><div class="fold-in"><div class="body">
+    <p id="lead" class="lead mask"><span class="in"></span></p>
+    <nav class="chips" id="chapters" aria-label="Places in the image"></nav>
+    <div class="foot">
       <a id="credit" href="https://science.nasa.gov/mission/roman-space-telescope/" target="_blank" rel="noopener">NASA, STScI, Caltech/IPAC</a>
+      <span id="hint" class="mono"></span>
     </div>
-  </div>
-</footer>
+  </div></div></div>
+</section>
 
 <script src="assets/openseadragon.min.js"></script>
 <script>
 // Places: centre (cx, cy) and view width w, as fractions of the image.
+// name and sub make the two-tone heading; text is the caption below it.
 const CONTENT = {
   orion: {
     title: 'Orion Nebula',
-    lead: 'A cloud where stars are born, 1,500 light-years away. Roman shot it as a bonus, in a gap in its test schedule: eleven hours, eight frames, 3.2 billion pixels. Somewhere in here is a spiral galaxy nobody had catalogued.',
+    sub: '1,500 light-years away',
+    lead: 'A cloud where stars are born. Roman shot it as a bonus, in a gap in its test schedule: eleven hours, eight frames, 3.2 billion pixels. Somewhere in here is a spiral galaxy nobody had catalogued.',
     page: 'https://science.nasa.gov/asset/roman/orion-nebula/',
     intro: { cx: 0.526, cy: 0.495, w: 0.05 },
     home: { cx: 0.52, cy: 0.5, zoom: 0.8 },
     places: [
-      { name: 'Heart', cx: 0.526, cy: 0.495, w: 0.05,
-        text: 'The Trapezium. A handful of young, hot stars light most of the nebula, and their winds carved the bowl below.' },
-      { name: 'HOPS 99', cx: 0.7565, cy: 0.3272, w: 0.03,
-        text: 'A star being born. Its jet stays invisible until it slams into the gas and dust around it. Then it glows red.' },
-      { name: 'M43', cx: 0.531, cy: 0.418, w: 0.045,
+      { name: 'Heart', sub: 'the Trapezium', cx: 0.526, cy: 0.495, w: 0.05,
+        text: 'A handful of young, hot stars light most of the nebula. Their winds carved the bowl below.' },
+      { name: 'HOPS 99', sub: 'a star being born', cx: 0.7565, cy: 0.3272, w: 0.03,
+        text: 'Its jet stays invisible until it slams into the gas and dust around it. Then it glows red.' },
+      { name: 'M43', sub: 'De Mairan’s Nebula', cx: 0.531, cy: 0.418, w: 0.045,
         text: 'A small nebula around a single young star, cut off from the main cloud by a lane of dust.' },
-      { name: 'Nursery', cx: 0.6, cy: 0.335, w: 0.11,
-        text: 'A cold filament of gas. Stars are still forming inside it, behind dust that infrared light passes through.' },
-      { name: 'Running Man', cx: 0.69, cy: 0.19, w: 0.2,
-        text: 'NGC 1977. Here dust mostly reflects the light of nearby stars instead of glowing on its own.' }
+      { name: 'Nursery', sub: 'a cold filament', cx: 0.6, cy: 0.335, w: 0.11,
+        text: 'Stars are still forming inside it, behind dust that infrared light passes through.' },
+      { name: 'Running Man', sub: 'NGC 1977', cx: 0.69, cy: 0.19, w: 0.2,
+        text: 'Here dust mostly reflects the light of nearby stars instead of glowing on its own.' }
     ]
   },
   carina: {
     title: 'Carina Nebula',
-    lead: 'Part of the Carina complex, 7,500 light-years away. Over 2 million stars in one billion-pixel mosaic. Roman took it in nine hours; older telescopes would need more than a month.',
+    sub: '7,500 light-years away',
+    lead: 'Part of the Carina complex. Over 2 million stars in one billion-pixel mosaic. Roman took it in nine hours; older telescopes would need more than a month.',
     page: 'https://science.nasa.gov/asset/roman/carina-nebula-complex/',
     intro: { cx: 0.455, cy: 0.575, w: 0.14 },
     home: { cx: 0.5, cy: 0.52, zoom: 0.84 },
     places: [
-      { name: 'Bubble', cx: 0.455, cy: 0.575, w: 0.36,
-        text: 'Gum 31. Young stars of the cluster NGC 3324 carved this hollow in the cloud with their radiation.' },
-      { name: 'Cosmic Cliffs', cx: 0.44, cy: 0.72, w: 0.09,
-        text: 'Webb made them famous in 2022. Here they are just a small ridge on the lower edge of the bubble.' },
-      { name: 'Edge', cx: 0.59, cy: 0.565, w: 0.08,
-        text: 'Where the bubble meets the cloud. Radiation eats into the gas and leaves dark fingers of dust.' },
-      { name: 'Pillar', cx: 0.25, cy: 0.62, w: 0.1,
-        text: 'A column of dust and gas, dense enough to hold out against the light. For now.' },
-      { name: 'Jewel Box', cx: 0.80, cy: 0.815, w: 0.1,
-        text: 'NGC 3293, the Little Jewel Box. Its brightest stars are blue supergiants. The 12 spikes come from the struts that hold the telescope’s second mirror.' }
+      { name: 'Bubble', sub: 'Gum 31', cx: 0.455, cy: 0.575, w: 0.36,
+        text: 'Young stars of the cluster NGC 3324 carved this hollow in the cloud with their radiation.' },
+      { name: 'Cosmic Cliffs', sub: 'made famous by Webb', cx: 0.44, cy: 0.72, w: 0.09,
+        text: 'One of Webb’s first images, in 2022. Here they are just a small ridge on the lower edge of the bubble.' },
+      { name: 'Edge', sub: 'rim of the bubble', cx: 0.59, cy: 0.565, w: 0.08,
+        text: 'Where the bubble meets the cloud, radiation eats into the gas and leaves dark fingers of dust.' },
+      { name: 'Pillar', sub: 'dust and gas', cx: 0.25, cy: 0.62, w: 0.1,
+        text: 'A column dense enough to hold out against the light. For now.' },
+      { name: 'Jewel Box', sub: 'NGC 3293', cx: 0.80, cy: 0.815, w: 0.1,
+        text: 'The Little Jewel Box. Its brightest stars are blue supergiants. The 12 spikes come from the struts that hold the telescope’s second mirror.' }
     ]
   }
 };
@@ -212,11 +239,21 @@ const CONTENT = {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const heading = (name, sub) => `${esc(name)}${sub ? ` <span class="sub">${esc(sub)}</span>` : ''}`;
+
+  // the page itself never zooms: only the image does (iOS ignores user-scalable)
+  ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 
   let tiles;
   try { tiles = await (await fetch('tiles.json', { cache: 'no-cache' })).json(); }
   catch (e) { tiles = null; }
-  if (!tiles) { $('title').querySelector('.in').textContent = 'Loading failed'; $('title').classList.add('shown'); return; }
+  if (!tiles) {
+    $('name').querySelector('.in').textContent = 'Loading failed';
+    $('name').classList.add('shown'); body.classList.add('ready');
+    $('legend-body').hidden = true; $('head').querySelector('.pm').hidden = true;
+    return;
+  }
   const names = Object.keys(CONTENT).filter((n) => tiles[n]);
 
   const crossOrigin = names.some((n) => new URL(tiles[n].url, location.href).origin !== location.origin);
@@ -244,16 +281,33 @@ const CONTENT = {
   const vp = viewer.viewport;
   window.viewer = viewer;
 
-  // ----- text that rises out of its mask -----
-  function setText(el, html, now) {
-    const span = el.querySelector('.in');
-    if (now || reduce) { span.innerHTML = html; el.classList.add('shown'); return Promise.resolve(); }
-    if (!el.classList.contains('shown')) { span.innerHTML = html; requestAnimationFrame(() => el.classList.add('shown')); return Promise.resolve(); }
-    el.classList.add('leave');
-    return new Promise((res) => setTimeout(() => {
-      el.classList.remove('leave', 'shown'); span.innerHTML = html;
-      void span.offsetWidth; el.classList.add('shown'); res();
-    }, 480));
+  // ----- legend text: sinks into its mask, the box eases to its new height, text rises -----
+  const legend = $('legend'), nameEl = $('name'), leadEl = $('lead');
+  let swapId = 0;
+  function morphHeight(change) {
+    legend.getAnimations().forEach((a) => a.cancel());
+    const h0 = legend.offsetHeight;
+    change();
+    const h1 = legend.offsetHeight;
+    if (!reduce && Math.abs(h1 - h0) > 1 && body.classList.contains('ready'))
+      legend.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 760, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+  }
+  function setLegend(nameHtml, leadHtml) {
+    const id = ++swapId;
+    const els = [[nameEl, nameHtml], [leadEl, leadHtml]];
+    const put = () => els.forEach(([el, html]) => { el.querySelector('.in').innerHTML = html; });
+    const fresh = !nameEl.classList.contains('shown');
+    if (fresh || reduce) {
+      put(); els.forEach(([el]) => el.classList.add('shown'));
+      return;
+    }
+    els.forEach(([el]) => el.classList.add('leave'));
+    setTimeout(() => {
+      if (id !== swapId) return;
+      morphHeight(() => { els.forEach(([el]) => el.classList.remove('leave', 'shown')); put(); });
+      els.forEach(([el]) => void el.offsetWidth);
+      requestAnimationFrame(() => { if (id === swapId) els.forEach(([el]) => el.classList.add('shown')); });
+    }, 440);
   }
 
   // ----- camera: fractions of the image <-> viewport -----
@@ -324,17 +378,18 @@ const CONTENT = {
   ['canvas-scroll', 'canvas-pinch', 'canvas-double-click', 'canvas-key'].forEach((e) =>
     viewer.addHandler(e, () => { gestureAt = performance.now(); }));
 
-  // ----- fold: captions sink away while you zoom in, the plus brings them back -----
-  const more = $('more');
+  // ----- fold: the legend closes to one line while you zoom in; plus opens it -----
+  const head = $('head');
   let collapsed = false, autoFolded = false;
   function fold(v, auto = false) {
     if (v === collapsed) return;
+    legend.getAnimations().forEach((a) => a.cancel());
     collapsed = v; autoFolded = v && auto;
     body.classList.toggle('collapsed', v);
-    more.setAttribute('aria-expanded', String(!v));
-    more.setAttribute('aria-label', v ? 'Show captions' : 'Hide captions');
+    head.setAttribute('aria-expanded', String(!v));
+    head.setAttribute('aria-label', v ? 'Show the caption and places' : 'Hide the caption and places');
   }
-  more.addEventListener('click', () => fold(!collapsed));
+  head.addEventListener('click', () => { if (!justSwiped()) fold(!collapsed); });
   const homeZoom = () => 1 / toVp(home()).w;
   viewer.addHandler('zoom', (e) => {
     if (!body.classList.contains('ready') || performance.now() - gestureAt > 900) return;
@@ -342,6 +397,18 @@ const CONTENT = {
     if (z > 1.15 && !collapsed) fold(true, true);
     else if (z < 1.04 && collapsed && autoFolded) fold(false);
   });
+
+  // swipe the legend down to fold it, up to open it
+  // (a tap that ends a swipe is not a click)
+  let sy = null, sx = 0, swipedAt = -1e9;
+  const justSwiped = () => performance.now() - swipedAt < 400;
+  legend.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { sy = e.clientY; sx = e.clientX; } });
+  legend.addEventListener('pointermove', (e) => {
+    if (sy === null) return;
+    const dy = e.clientY - sy, dx = e.clientX - sx;
+    if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx) * 1.4) { sy = null; swipedAt = performance.now(); fold(dy > 0); }
+  });
+  ['pointerup', 'pointercancel'].forEach((t) => legend.addEventListener(t, () => { sy = null; }));
 
   const fs = $('fs');
   const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
@@ -375,12 +442,22 @@ const CONTENT = {
     chapters.innerHTML = '';
     [{ name: 'Whole' }, ...c.places].forEach((p, i) => {
       const b = document.createElement('button');
+      b.className = 'chip pre';
       b.textContent = p.name;
       b.setAttribute('aria-current', String(i === 0));
-      b.addEventListener('click', () => goPlace(i - 1));
+      b.addEventListener('click', () => { if (!justSwiped()) goPlace(i - 1); });
       chapters.appendChild(b);
     });
+    // chips appear one after another, in reading order
+    const reveal = () => [...chapters.children].forEach((b, i) => {
+      b.style.transitionDelay = reduce ? '0s' : `${0.26 + i * 0.05}s`;
+      b.classList.remove('pre');
+      setTimeout(() => { b.style.transitionDelay = ''; }, 1800);
+    });
+    if (body.classList.contains('ready')) requestAnimationFrame(() => requestAnimationFrame(reveal));
+    else revealChips = reveal;
   }
+  let revealChips = null;
   function goPlace(i) {
     const c = CONTENT[currentName];
     if (i === place && i >= 0) return;
@@ -388,12 +465,20 @@ const CONTENT = {
     gestureAt = -1e9;
     fold(false);
     [...chapters.children].forEach((b, k) => b.setAttribute('aria-current', String(k === i + 1)));
-    chapters.children[i + 1].scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
-    setText($('lead'), i < 0 ? c.lead : c.places[i].text);
-    if (i < 0) flyTo(home());
-    else flyTo(c.places[i]);
+    const p = i < 0 ? null : c.places[i];
+    setLegend(p ? heading(p.name, p.sub) : heading(c.title, c.sub), esc(p ? p.text : c.lead));
+    flyTo(p || home());
   }
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && currentName) { fold(false); goPlace(-1); } });
+  addEventListener('keydown', (e) => {
+    if (!currentName || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') { fold(false); goPlace(-1); }
+    // arrows step through the places, the way chapters turn
+    const n = CONTENT[currentName].places.length + 1;
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest?.('#v')) {
+      e.preventDefault();
+      goPlace(((place + 1 + (e.key === 'ArrowRight' ? 1 : -1) + n) % n) - 1);
+    }
+  });
 
   function source(m) {
     return { Image: { xmlns: 'http://schemas.microsoft.com/deepzoom/2008', Url: m.url, Format: m.format,
@@ -417,11 +502,11 @@ const CONTENT = {
     currentName = name; place = -1;
     [...tabs.children].forEach((b) => b.setAttribute('aria-current', String(b.dataset.name === name)));
     document.title = `${c.title} — Roman Space Telescope`;
+    $('credit').href = c.page;
 
     fold(false);
     if (!wasFirst) { body.classList.add('switching'); await new Promise((r) => setTimeout(r, reduce ? 0 : 600)); }
-    setText($('title'), c.title);
-    setText($('lead'), c.lead);
+    setLegend(heading(c.title, c.sub), esc(c.lead));
     renderPlaces(c);
 
     viewer.open(source(m));
@@ -436,7 +521,10 @@ const CONTENT = {
 
     body.classList.remove('switching');
     body.classList.add('lit');
-    if (wasFirst) setTimeout(() => body.classList.add('ready'), reduce ? 0 : 2600);
+    if (wasFirst) setTimeout(() => {
+      body.classList.add('ready');
+      if (revealChips) { revealChips(); revealChips = null; }
+    }, reduce ? 0 : 2400);
     await flyTo(end, wasFirst ? { duration: 5200, ease: [0.35, 0, 0.08, 1] } : { duration: 2600, ease: [0.3, 0, 0.1, 1] });
   }
 
