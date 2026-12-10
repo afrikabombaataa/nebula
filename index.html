@@ -327,7 +327,7 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
   <span class="ptag up" id="iE"><span><i>Earth</i></span></span>
   <span class="ptag" id="iT"><span><i></i></span><span><i class="d"></i></span></span>
   <span class="ptag" id="iS"><span><i class="d">Solar System</i></span></span>
-  <span class="ptag l" id="iG"><span><i class="d">Milky Way centre</i></span><span><i class="d">26,000 light-years</i></span></span>
+  <span class="ptag c" id="iG"><span><i class="d">Milky Way</i></span></span>
 </div>
 <script>
 // Frank Drake's pulsar map (Pioneer 10/11, Voyager): the Sun in the middle, the galactic centre to the right,
@@ -339,8 +339,7 @@ window.PMAP = (() => {
     [198, 2, 753751947], [186, 18, 47057538], [183, 11, 5320116676], [145, 7, 1014906390], [97, 10, 764842161],
     [68, 3, 792520205], [52, 40, 509549854], [45, 1, 321746104], [16, 4, 550675372],
   ];
-  // the galactic centre (26,000 light-years) and the nebulae share one true scale; the pulsar lines are drawn either as on
-  // the plaque (len, every line long enough for its code) or at their true distances on that scale (far)
+  // pulsar lines are conventional, as on the plaque; the galactic centre (26,000 light-years) and the nebulae share one true scale
   const GC = 1.6, LY = GC / 26000, STEP = 0.0135, rad = Math.PI / 180;
   const dir = (l) => [Math.cos(l * rad), -Math.sin(l * rad)];
   const NEB = { orion: { l: 209.0, d: 1500 * LY, name: 'Orion Nebula', far: '1,500 light-years' },
@@ -351,8 +350,8 @@ window.PMAP = (() => {
   const GAL = { x: GC, y: 0, r: 50000 * LY }, SOL = (100000 / 63241) * LY;
   const lines = PULSARS.map(([l, d, p]) => {
     const len = 0.6 + 0.4 * Math.sqrt(d / 56), bits = p.toString(2);
-    return { l, len, far: d / 100 * GC, bits, code: len * 0.97 - bits.length * STEP };
-  }).concat([{ l: 0, len: GC, far: GC, bits: '' }], Object.values(NEB).map((n) => ({ l: n.l, len: n.d, far: n.d, bits: '' })))
+    return { l, len, bits, code: len * 0.97 - bits.length * STEP };
+  }).concat([{ l: 0, len: GC, bits: '' }], Object.values(NEB).map((n) => ({ l: n.l, len: n.d, bits: '' })))
     .sort((a, b) => a.l - b.l);   // drawn as one sweep, anticlockwise from the line to the centre
   function bez(x1, y1, x2, y2) {
     const f = (a, b, t) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
@@ -364,29 +363,23 @@ window.PMAP = (() => {
     };
   }
   const hair = () => ((devicePixelRatio || 1) >= 2 ? 0.75 : 1);
-  // the grey map; grow(line, i) tells how far each line is drawn, 0..1. As on the plaque each pulsar's period is written in
-  // binary along the outer end of its line: a cross stroke for 1, a short stroke along the line for 0. real (0..1) moves
-  // the lines from the plaque's lengths (len, each long enough for its code) to their true distances (far), where the
-  // strokes keep a legible spacing on screen so each code sits at its line's end whatever the zoom.
-  function map(c, X, Y, S, grow, style, real = 0, lw = hair()) {
-    c.strokeStyle = style; c.lineWidth = lw; c.lineCap = 'butt'; c.beginPath();
+  // the grey map; grow(line, i) tells how far each line is drawn, 0..1
+  function map(c, X, Y, S, grow, style) {
+    const sp = STEP * S, th = Math.max(1.8, Math.min(3.5, sp * 0.75)), dz = Math.min(2.2, sp * 0.28);
+    c.strokeStyle = style; c.lineWidth = hair(); c.lineCap = 'butt'; c.beginPath();
     lines.forEach((o, i) => {
       const g = grow(o, i); if (g <= 0) return;
-      const n = o.bits.length, L = o.len + (o.far - o.len) * real;
-      const step = STEP + (Math.min(3.2 / S, 0.8 * L / Math.max(1, n)) - STEP) * real;
-      const code = o.code + (L - n * step - o.code) * real, end = code + n * step;
-      const sp = step * S, bits = sp >= 1.1 ? o.bits : '';   // seen from far away the code is just a line
-      const th = Math.max(1.8, Math.min(3.5, sp * 0.75)), dz = Math.min(2.2, sp * 0.28);
-      const cur = g * L, [ux, uy] = dir(o.l), nx = -uy, ny = ux;
-      const stem = Math.min(cur, bits ? code - step * (1 - real) : L);
+      const bits = sp >= 1.1 ? o.bits : '';   // seen from far away the code is just a line
+      const cur = g * o.len, [ux, uy] = dir(o.l), nx = -uy, ny = ux;
+      const stem = Math.min(cur, bits ? o.code - STEP : o.len);
       c.moveTo(X(0), Y(0)); c.lineTo(X(ux * stem), Y(uy * stem));
       for (let k = 0; k < bits.length; k++) {
-        const r = code + (k + 0.5 * real) * step; if (r > cur) break;
+        const r = o.code + k * STEP; if (r > cur) break;
         const px = X(ux * r), py = Y(uy * r);
         if (bits[k] === '1') { c.moveTo(px - nx * th, py - ny * th); c.lineTo(px + nx * th, py + ny * th); }
         else { c.moveTo(px - ux * dz, py - uy * dz); c.lineTo(px + ux * dz, py + uy * dz); }
       }
-      if (bits && cur > end + step / 2) { const a = end + step / 2; c.moveTo(X(ux * a), Y(uy * a)); c.lineTo(X(ux * cur), Y(uy * cur)); }
+      if (bits && cur > o.len * 0.97) { const a = o.len * 0.97 + STEP / 2; c.moveTo(X(ux * a), Y(uy * a)); c.lineTo(X(ux * cur), Y(uy * cur)); }
     });
     c.stroke();
   }
@@ -414,25 +407,21 @@ window.PMAP = (() => {
     el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
   }
   const prog = (t, t0, d) => Math.max(0, Math.min(1, (t - t0) / d));
-  return { NEB, GAL, SOL, lines, dir, bez, map, way, edge, ring, dot, tag, prog, eOut };
+  return { NEB, GAL, SOL, lines, bez, map, way, edge, ring, dot, tag, prog, eOut };
 })();
 
-// The preloader: how far it is to the Orion Nebula (or Carina), in one move that only ever draws back, at an even pace
-// in powers of ten. Earth on its orbit; the whole Solar System, eased through; then out along the white way as it runs
-// from Earth to the nebula. Rings round the Sun mark a light-day, a light-year, 10, 100 and 1,000 light-years as the
-// camera passes them, and real stars stand where they are on the way: Alpha Centauri, Sirius, Vega, Betelgeuse, Rigel.
-// Drake's pulsar map comes up around the way at true distances, the near pulsars' lines ending on screen with their codes.
-// It settles with the whole way across the screen; the screen opens out of the nebula while the camera keeps drawing
-// back and the map gathers into the plaque's own drawing, whole on the screen over the picture; it hangs there a moment
-// with the nebula's name, then fades. The Solar System is drawn in a dark beige, the map and rings in grey, the way white.
+// The preloader, in powers of ten. It opens on the inner planets turning round the Sun, Earth among them; draws back
+// through the Kuiper belt, the edge of the solar wind and the Oort cloud to the Solar System's edge; on past the pulsar
+// map to the whole Milky Way and the Sun's own orbit round its centre; then in along a white line to the first picture,
+// and the screen opens out of it. The Solar System and the galaxy's circles are drawn in a dark beige, the pulsar map in
+// grey, the way to the nebula in white; faint rings mark every power of ten as the camera passes them.
 window.INTRO = (() => {
   const el = document.getElementById('intro');
   let ok = false, go;
-  const TEMPO = 0.75;  // the pace the times below are played at
-  const api = { dive: new Promise((r) => { go = r; }), ready() { ok = true; }, open: false, tempo: TEMPO };
+  const api = { dive: new Promise((r) => { go = r; }), ready() { ok = true; }, open: false };
   if (!el) { go(); return api; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); go(); return api; }
-  setTimeout(() => { ok = true; }, 15000);   // never hold the page for long, whatever happens to the picture
+  setTimeout(() => { ok = true; }, 12000);   // never hold the page for long, whatever happens to the picture
   api.open = true;
 
   const P = PMAP, key = location.hash.slice(1) === 'carina' ? 'carina' : 'orion', N = P.NEB[key];
@@ -441,260 +430,194 @@ window.INTRO = (() => {
   iName.textContent = N.name; iFar.textContent = N.far;
   tN.classList.toggle('l', N.x < 0);
   const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
-  const FONT = '"Neue Montreal", "Helvetica Neue", Helvetica, Arial, sans-serif';
 
-  const SAND = '190, 166, 126', sand = (a) => `rgba(${SAND}, ${a})`, INK = (a) => `rgba(233, 233, 230, ${a})`;
+  // the beige of the Solar System and the galaxy's circles; the grey of the pulsar map; the white of the way
+  const SAND = '190, 166, 126', GREY = 'rgba(233, 233, 230, .3)';
+  const sand = (a) => `rgba(${SAND}, ${a})`;
   // the Solar System on the map's scale: its edge (the Oort cloud's far side) is 100,000 times Earth's distance from the Sun
-  const AU = P.SOL / 100000, LY = P.NEB.orion.d / 1500, GC = P.GAL.x;
+  const AU = P.SOL / 100000;
   const PLANETS = [   // distance from the Sun (AU), year (Earth years), where it stands at the start (radians)
     [0.387, 0.241, 0.6], [0.723, 0.615, 2.1], [1, 1, -0.9], [1.524, 1.881, 3.5],
     [5.203, 11.86, 1.2], [9.537, 29.46, 4.4], [19.19, 84.0, 2.8], [30.07, 164.8, 5.5]];
   const EARTH = 2, YEAR = 4.2;   // one Earth year in 4.2 s: the inner planets visibly run
-  const earthAt = (t) => { const [d, yr, a0] = PLANETS[EARTH], a = a0 + 2 * Math.PI * t / (YEAR * yr); return { x: Math.cos(a) * d * AU, y: -Math.sin(a) * d * AU }; };
-  // distance rings round the Sun, in light-years
-  const RINGS = [[1 / 365.25, '1 light-day'], [1, '1 light-year'], [10, '10 light-years'], [100, '100 light-years'], [1000, '1,000 light-years']];
-  // stars on the way: galactic longitude, distance in light-years
-  const STARS = [['Alpha Centauri', 315.7, 4.37], ['Sirius', 227.2, 8.6], ['Vega', 67.4, 25], ['Betelgeuse', 199.8, 550], ['Rigel', 209.2, 860]]
-    .map(([name, l, d]) => { const [x, y] = P.dir(l); return { name, x: x * d * LY, y: y * d * LY }; });
+  // the belts as clouds of grains, fixed once: the Kuiper belt flat, 30 to 50 AU; the Oort cloud a shell seen from outside,
+  // 2,000 to 100,000 AU, so its grains thicken towards its rim
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const KUIPER = Array.from({ length: 320 }, () => { const r = 30 + 20 * rnd(), a = rnd() * 2 * Math.PI; return [r * Math.cos(a), r * Math.sin(a), 0.18 + 0.32 * rnd()]; });
+  const OORT = Array.from({ length: 1100 }, () => {
+    const r = 2000 * 50 ** rnd(), u = 2 * rnd() - 1, a = rnd() * 2 * Math.PI, q = r * Math.sqrt(1 - u * u);
+    return [q * Math.cos(a), q * Math.sin(a), 0.12 + 0.3 * rnd()];
+  });
 
-  // e1: Earth alone; s1..s2: the whole Solar System, eased through; a..b: out at an even pace; n: the whole way across
-  // the screen. Then, once the picture is there: open, the map gathering into the plaque (gather), hanging (hang), fading
-  const T = { sun: 0.5, earthTag: 0.25, ring: 0.3, period: 2.2, orbits: 0.8, orbitd: 0.9, ostag: 0.06,
-    e1: 0.5, s1: 1.8, s2: 2.25, a: 2.9, b: 4.4, n: 5.0, grow: 1.4, stagger: 0.03,
-    open: 0.9, gather: 1.5, hang: 1.9, fade: 1.2, drift: -0.06 };
-  T.hold = T.n + 0.15; T.tag = T.s1 - 0.35;
-  const eGrow = P.bez(.2, .7, .2, 1), eOpen = P.bez(.5, 0, .3, 1), eGather = P.bez(.45, 0, .2, 1), eGlide = P.bez(.3, 0, .2, 1);
+  // three stops on the way out, each a breath long, with a rush between: the planets, the Solar System's edge, the galaxy
+  const T = { stars: 0.7, sun: 0.05, orbits: 0.08, orbitd: 0.7, ostag: 0.05, earth: 0.3, ring: 0.3, period: 2.2,
+    out: 0.4, outd: 1.0, mid: 1.45, midd: 1.05, stagger: 0.02, grow: 0.7, gc: 0.9, gald: 0.9,
+    push: 2.58, pushd: 1.1, fill: 2.78, filld: 0.8, hold: 3.85, open: 1.4, stay: 0.4, fade: 2.0 };
+  const arrive = T.fill + T.filld;
+  const eGrow = P.bez(.2, .7, .2, 1), eZoom = P.bez(.6, 0, .3, 1), eCam = P.bez(.6, 0, .2, 1), eFill = P.bez(.55, 0, .25, 1), eCen = P.bez(.3, 0, .2, 1), eOpen = P.bez(.5, 0, .3, 1);
   const smooth = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, prog = P.prog, eOut = P.eOut, clamp = (x) => Math.max(0, Math.min(1, x));
-  const ux = N.x / N.d, uy = N.y / N.d;   // the way's direction
 
-  let W, H, M, m, dpr, Lp, Ze, Zs, Zn, Zm, mc, K, stars = [];
-  // the zoom, in log space, through its keys (time, log zoom, its rate): one smooth curve, always drawing back
-  function lz(t) {
-    if (t <= K[0][0]) return K[0][1];
-    for (let i = 0; i < K.length - 1; i++) {
-      const [t0, y0, m0] = K[i], [t1, y1, m1] = K[i + 1];
-      if (t > t1) continue;
-      const h = t1 - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u;
-      return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * h * m0 + (3 * u2 - 2 * u3) * y1 + (u3 - u2) * h * m1;
-    }
-    const [tl, yl, ml] = K[K.length - 1]; return yl + ml * (t - tl);
+  let W, H, dpr, Lp, Zp, Zs, Zn, Zg, tSol = 1, tMap = 2, tGal = 2.2, stars = [];
+  // zoom in log space; the centre moves in step with how wide the view is, so a near point never slides away
+  function path(a, b, k) {
+    const z = Math.exp(lerp(Math.log(a.z), Math.log(b.z), k)), w = (1 / z - 1 / a.z) / (1 / b.z - 1 / a.z);
+    return { x: lerp(a.x, b.x, w), y: lerp(a.y, b.y, w), z };
   }
-  // between two points whose zooms are known, the centre moves in step with how wide the view is, so the point ahead
-  // never slides away
-  const toward = (a, za, b, zb, z) => { const w = clamp((1 / z - 1 / za) / (1 / zb - 1 / za)); return { x: lerp(a.x, b.x, w), y: lerp(a.y, b.y, w) }; };
   function plan(t) {
-    const z = Math.exp(lz(t)), S = z * Lp;
-    let c;
-    if (t < T.e1) c = earthAt(t);                                         // Earth alone, the camera with it
-    else if (t < T.s1) c = toward(earthAt(t), Ze, { x: 0, y: 0 }, Zs, z); // back to the whole Solar System
-    else {
-      // out along the way: the centre leads a little ahead of the Sun, then settles in the way's middle as it shows whole
-      const a = N.d / 2, b = 0.14 * M / S, lead = lerp(a * b / (a + b), a, smooth(prog(t, T.n - 1.2, 1.2))) * smooth(prog(t, T.s2 - 0.3, 1.0));
-      c = { x: ux * lead, y: uy * lead };
-    }
-    return { x: c.x, y: c.y, z };
+    const sun = { x: 0, y: 0, z: Zp }, sol = { x: 0, y: 0, z: Zs }, gal = { x: P.GAL.x, y: 0, z: Zg }, near = { x: N.x * 0.55, y: N.y * 0.55, z: Zn };
+    if (t < T.out) return { x: 0, y: 0, z: Zp * lerp(1.08, 1, eOut(prog(t, 0, T.out))) };
+    if (t < T.mid) return path(sun, sol, eZoom(prog(t, T.out, T.outd)));     // the planets to the Solar System's edge
+    if (t < T.push) return path(sol, gal, eZoom(prog(t, T.mid, T.midd)));    // the Solar System to the whole galaxy
+    return path(gal, near, eCam(prog(t, T.push, T.pushd)));
   }
+  const when = (test) => { for (let t = T.out; t < T.push; t += 0.005) if (test(plan(t))) return t; return T.push; };
   function size() {
-    dpr = Math.min(devicePixelRatio || 1, 3); W = innerWidth; H = innerHeight; M = Math.max(W, H); m = Math.min(W, H);
+    dpr = Math.min(devicePixelRatio || 1, 3); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const m = Math.min(W, H);
     Lp = Math.min(W / 2 - 20, H / 2 - 20) / 0.9;
-    Ze = 1.4 * m / (AU * Lp);                   // Earth alone, its orbit a long curve through it
-    Zs = 0.36 * m / (50 * AU * Lp);             // the whole Solar System: the Kuiper belt's outer edge three quarters of the screen across
-    Zn = 0.4 * m / (N.d * Lp);                  // the nebula: the white way across the screen
-    // the whole plaque map on the screen
-    let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
-    for (const o of P.lines) { const [x, y] = P.dir(o.l); x0 = Math.min(x0, x * o.len); x1 = Math.max(x1, x * o.len); y0 = Math.min(y0, y * o.len); y1 = Math.max(y1, y * o.len); }
-    Zm = Math.min(0.9 * W / (x1 - x0), 0.72 * H / (y1 - y0)) / Lp; mc = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
-    // the zoom's keys: out at an even rate v between a and b, eased into and out of it
-    const L = Math.log, ys = L(Zs) - 0.1, m0 = -0.35, mn = T.drift;
-    const v = (ys - L(Zn) + (T.a - T.s2) * m0 / 2 + (T.n - T.b) * mn / 2) / ((T.a - T.s2) / 2 + (T.b - T.a) + (T.n - T.b) / 2);
-    const ya = ys + (T.a - T.s2) * (m0 - v) / 2, yb = ya - v * (T.b - T.a);
-    K = [[0, L(Ze) + 0.1, -0.2], [T.e1, L(Ze), -0.5], [T.s1, L(Zs), -0.15], [T.s2, ys, m0], [T.a, ya, -v], [T.b, yb, -v], [T.n, L(Zn), mn]];
-    // the sky: stars at many depths, each with a place in space; their density is even on the screen at every depth
-    const n = Math.round(W * H / 420);
-    stars = Array.from({ length: n }, () => spawn({}, 1 + 7 * rnd() ** 0.5, true));
-  }
-  // a star in front of the camera at depth z (1 near .. 8 far): x, y in the screen's own size at depth 1
-  function spawn(s, z, old) {
-    const b = rnd();
-    s.u = (rnd() - 0.5) * 1.25 * W * z; s.v = (rnd() - 0.5) * 1.25 * H * z; s.z = z;
-    s.a = 0.18 + 0.62 * b ** 4; s.r = 0.5 + 0.9 * b ** 7; s.age = old ? 9 : 0;
-    return s;
+    Zp = 0.14 * m / (AU * Lp);                  // Earth's orbit a little over a quarter of the screen across
+    Zs = 0.3 * m / (P.SOL * Lp);                // the Solar System's edge, three fifths of the screen across
+    Zn = 0.36 * m / (N.d * Lp);
+    Zg = 0.43 * m / (P.GAL.r * Lp);             // the whole galaxy
+    // each layer arrives as the camera reaches its scale
+    tSol = when((c) => P.SOL * c.z * Lp < 0.42 * m); tMap = when((c) => c.z < 20); tGal = when((c) => c.z < 0.9);
+    // a quiet sky: mostly faint stars, a few brighter ones
+    let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    stars = Array.from({ length: Math.round(W * H / 2300) }, () => { const b = r(); return { x: r() * W, y: r() * H, a: 0.1 + 0.55 * b ** 6, r: 0.4 + 0.75 * b ** 9 }; });
   }
   size(); addEventListener('resize', size);
 
   // how much of a layer shows for its size on screen: none while it is a dot or far past the screen, all in between
   const span = (px, lo, hi) => clamp((px - lo) / lo) * clamp((hi - px) / (hi * 0.4));
   function circle(x, y, r, a0 = 0, a1 = 2 * Math.PI) { ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke(); }
-  function text(s, x, y, align, a) {
-    ctx.globalAlpha = a; ctx.fillStyle = INK(0.62); ctx.font = `500 10.5px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+  function grains(list, X, Y, k, size, alpha) {
+    if (alpha <= 0.01) return;
+    ctx.fillStyle = sand(1);
+    for (const [x, y, a] of list) {
+      const px = X(x * k), py = Y(-y * k);
+      if (px < -2 || py < -2 || px > W + 2 || py > H + 2) continue;
+      ctx.globalAlpha = a * alpha; ctx.fillRect(px - size / 2, py - size / 2, size, size);
+    }
   }
 
-  let start = performance.now(), last = start, lastZ = null, diveAt = null, from = null, skip = false, wayF = 0, arrive = null, nx0 = 0, ny0 = 0;
+  let start = performance.now(), diveAt = null, from = null, skip = false;
   const shown = {};
   el.addEventListener('pointerdown', () => { skip = true; });
 
   function frame() {
-    const now = performance.now(), t = (now - start) / 1000 * TEMPO, dt = Math.min(0.05, (now - last) / 1000) * TEMPO; last = now;
-    if (diveAt === null && ok && (t >= T.hold || skip)) {
-      diveAt = t; from = plan(t); el.classList.add('out'); go();
-      nx0 = W / 2 + (N.x - from.x) * from.z * Lp; ny0 = H / 2 + (N.y - from.y) * from.z * Lp;
-    }
-    let cam = plan(t), fade = 1, hole = 0, k = 0, hx = 0, hy = 0, real = 1, td = 0;
+    const t = (performance.now() - start) / 1000;
+    if (diveAt === null && ok && (t >= T.hold || skip)) { diveAt = t; from = plan(t); el.classList.add('out'); go(); }
+    let cam = plan(t), fade = 1, zr = 1, hole = 0, k = 0, hx = 0, hy = 0;
     if (diveAt !== null) {
-      td = t - diveAt;
-      if (td >= T.gather + T.hang + T.fade) { el.remove(); removeEventListener('resize', size); return; }
-      // the screen opens in a circle out of the nebula; the camera keeps drawing back until the whole map is on the
-      // screen, and the map's lines gather from their true distances into the plaque's drawing; it hangs, then fades
+      const td = t - diveAt;
+      if (td >= T.open + T.stay + T.fade) { el.remove(); removeEventListener('resize', size); return; }
+      // the screen opens in a circle out of the nebula, which glides to the middle;
+      // the map stays a moment over the picture, drifting a little closer, then fades
       k = prog(td, 0, T.open);
-      const g = eGather(prog(td, 0, T.gather)), z = Math.exp(lerp(Math.log(from.z), Math.log(Math.min(Zm, from.z)), g) + T.drift * 0.5 * td);
-      const c = toward(from, from.z, mc, Math.min(Zm, from.z * 0.999), z);
-      cam = { x: c.x, y: c.y, z };
-      real = 1 - smooth(prog(td, 0.15, T.gather - 0.15));
-      const kc = eGlide(k), cl = (v, mm) => Math.max(-mm, Math.min(2 * mm, v));   // a skip from far out opens from the screen's edge
-      hx = lerp(cl(nx0, W), W / 2, kc); hy = lerp(cl(ny0, H), H / 2, kc);
-      hole = eOpen(k) * (Math.hypot(W / 2, H / 2) * 2 + 4);
-      fade = 1 - smooth(prog(td, T.gather + T.hang, T.fade));
+      const kc = eCen(k), z = from.z * 1.3 ** kc * 1.12 ** prog(td, T.open, T.stay + T.fade), Sd = z * Lp;
+      const cl = (v, m) => Math.max(-m, Math.min(2 * m, v));   // a skip from far out opens from the screen's edge
+      hx = lerp(cl(W / 2 + (N.x - from.x) * from.z * Lp, W), W / 2, kc); hy = lerp(cl(H / 2 + (N.y - from.y) * from.z * Lp, H), H / 2, kc);
+      cam = { x: N.x - (hx - W / 2) / Sd, y: N.y - (hy - H / 2) / Sd, z };
+      zr = z / from.z;
+      hole = eOpen(k) * (Math.hypot(W / 2, H / 2) + 4);
+      fade = 1 - smooth(prog(td, T.open + T.stay, T.fade));
     }
-    const out = 1 - k;   // what belongs to the flight goes as the screen opens
-    const S = cam.z * Lp, X = (x) => W / 2 + (x - cam.x) * S, Y = (y) => H / 2 + (y - cam.y) * S;
+    const S = cam.z * Lp, X = (x) => W / 2 + (x - cam.x) * S, Y = (y) => H / 2 + (y - cam.y) * S, M = Math.max(W, H);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     // the dark sky, with the opening cut out of it
     const sky = () => { ctx.beginPath(); ctx.rect(0, 0, W, H); if (hole > 0) ctx.arc(hx, hy, hole, 0, Math.PI * 2); };
     ctx.globalAlpha = 1; ctx.fillStyle = '#050505'; sky(); ctx.fill('evenodd');
 
-    // the stars move in depth with the camera's zoom: away as it draws back; a star that leaves the field comes back at
-    // the other end of it and fades in there, so the sky is never empty and nothing pops
-    const f = lastZ ? (lastZ / cam.z) ** 0.075 : 1; lastZ = cam.z;
-    if (k < 1) {
+    // the sky drifts a little with the camera; stars only where the sky still is
+    const sa = eOut(prog(t, 0, T.stars));
+    if (sa > 0 && k < 1) {
       ctx.save(); if (hole > 0) { sky(); ctx.clip('evenodd'); }
+      const fx = diveAt === null ? W / 2 : hx, fy = diveAt === null ? H / 2 : hy, m = cam.z ** 0.045 * zr ** 0.45;
       ctx.fillStyle = '#fff';
-      const sa = eOut(prog(t, 0, 0.7));
-      for (const s of stars) {
-        s.z *= f; s.age += dt;
-        if (s.z > 8) spawn(s, 1, false); else if (s.z < 1) spawn(s, 8, false);
-        const x = W / 2 + s.u / s.z, y = H / 2 + s.v / s.z;
+      for (const st of stars) {
+        const x = fx + (st.x - W / 2) * m, y = fy + (st.y - H / 2) * m;
         if (x < -2 || y < -2 || x > W + 2 || y > H + 2) continue;
-        const near = (2.4 / s.z) ** 0.45, a = Math.min(1, s.a * near) * clamp(s.age / 0.6) * sa, r = s.r * Math.min(1.4, (1.5 / s.z) ** 0.35);
-        if (a < 0.01) continue;
-        ctx.globalAlpha = a;
-        if (r < 0.6) ctx.fillRect(x - r, y - r, 2 * r, 2 * r); else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = st.a * sa; ctx.beginPath(); ctx.arc(x, y, st.r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
-    // while the map hangs over the picture, the picture dims a little under it, like the night sky, then comes back
-    if (diveAt !== null) { ctx.globalAlpha = 0.5 * smooth(prog(td, 0.4, 0.9)) * fade; ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, W, H); }
     // the edge of the opening: the last pulse, grown to the size of the screen
     if (hole > 0 && k < 1) {
-      ctx.globalAlpha = 0.4 * out; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.4 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(hx, hy, hole, 0, Math.PI * 2); ctx.stroke();
     }
 
-    const ox = X(0), oy = Y(0), au = AU * S, e = earthAt(t), ex = X(e.x), ey = Y(e.y), hair = (devicePixelRatio || 1) >= 2 ? 0.75 : 1;
+    const ox = X(0), oy = Y(0), au = AU * S, hair = (devicePixelRatio || 1) >= 2 ? 0.75 : 1;
     ctx.lineWidth = hair;
-    // the Oort cloud: a thin shell of comets from 2,000 to 100,000 AU, seen from outside as a faint haze, densest
-    // towards its rim, its outer edge a fine line; it shows as the camera leaves the Solar System
-    const rs = P.SOL * S;
-    {
-      const a = out * span(rs, 16, 1.5 * M);   // only from outside: from inside it would be a flat tint
-      if (a > 0.01) {
-        const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, rs);
-        g.addColorStop(0, sand(0)); g.addColorStop(0.02, sand(0)); g.addColorStop(0.4, sand(0.05));
-        g.addColorStop(0.85, sand(0.11)); g.addColorStop(1, sand(0));
-        ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ox, oy, rs, 0, 2 * Math.PI); ctx.fill();
-        ctx.globalAlpha = a * 0.7; ctx.strokeStyle = sand(0.6); circle(ox, oy, rs);
+    // every power of ten of distance from the Sun, a faint ring, with four short ticks; they stream in as the camera draws back
+    if (diveAt === null) {
+      const rise = eOut(prog(t, 0.15, 0.6));
+      for (let e = -1; e <= 10; e++) {
+        const r = 10 ** e * au, a = 0.13 * rise * span(r, 18, 1.5 * M); if (a <= 0.005) continue;
+        ctx.globalAlpha = a; ctx.strokeStyle = sand(1); circle(ox, oy, r);
+        ctx.beginPath();
+        for (let q = 0; q < 4; q++) { const c = Math.cos(q * Math.PI / 2), s = Math.sin(q * Math.PI / 2); ctx.moveTo(ox + c * r, oy + s * r); ctx.lineTo(ox + c * (r + 5), oy + s * (r + 5)); }
+        ctx.stroke();
       }
     }
-    // the Kuiper belt: a flat band of icy bodies from 30 to 50 AU, just past Neptune
-    {
-      const r = 40 * au, a = out * span(50 * au, 10, 3 * M);
-      if (a > 0.01) {
-        ctx.globalAlpha = a * eOut(prog(t, T.orbits + 0.3, 0.9)) * 0.055; ctx.strokeStyle = sand(1); ctx.lineWidth = Math.max(1, 20 * au);
-        circle(ox, oy, r); ctx.lineWidth = hair;
-      }
-    }
+    // the Oort cloud and the Kuiper belt, grains of sand
+    grains(OORT, X, Y, AU, 1.3, 1.25 * fade * span(P.SOL * S, 14, 4 * M));
+    grains(KUIPER, X, Y, AU, 1.3, 1.25 * fade * span(50 * au, 10, 3 * M));
     // the edge of the solar wind, 120 AU, dashed
     {
-      const r = 120 * au, a = 0.38 * out * span(r, 8, 3 * M);
+      const r = 120 * au, a = 0.38 * fade * span(r, 8, 3 * M);
       if (a > 0.01) { ctx.globalAlpha = a; ctx.strokeStyle = sand(1); ctx.setLineDash([2, 4]); circle(ox, oy, r); ctx.setLineDash([]); }
     }
-    // the planets' orbits, each drawn in from where its planet stands, and the planets running round them;
-    // Earth's own orbit is there from the start, a faint curve through it
+    // the planets' orbits, each drawn in from where its planet stands, and the planets running round them
+    let ex = 0, ey = 0;
     PLANETS.forEach(([d, yr, a0], i) => {
       const r = d * au, ang = a0 + 2 * Math.PI * t / (YEAR * yr), px = ox + Math.cos(ang) * r, py = oy - Math.sin(ang) * r;
-      const a = out * span(r, 4, 3 * M); if (a <= 0.01) return;
-      const g = i === EARTH ? 1 : eGrow(prog(t, T.orbits + i * T.ostag, T.orbitd));
-      ctx.globalAlpha = (i === EARTH ? lerp(0.3, 0.62, eOut(prog(t, T.orbits, T.orbitd))) : 0.62) * a;
-      ctx.strokeStyle = sand(1); circle(ox, oy, r, -ang, -ang + 2 * Math.PI * g);
+      if (i === EARTH) { ex = px; ey = py; }
+      const a = fade * span(r, 4, 3 * M); if (a <= 0.01) return;
+      const g = eGrow(prog(t, T.orbits + i * T.ostag, T.orbitd));
+      ctx.globalAlpha = 0.62 * a; ctx.strokeStyle = sand(1); circle(ox, oy, r, -ang, -ang + 2 * Math.PI * g);
       if (i !== EARTH && g > 0) { ctx.globalAlpha = a * eOut(prog(t, T.orbits + i * T.ostag, 0.4)); ctx.fillStyle = sand(1);
         ctx.beginPath(); ctx.arc(px, py, i >= 4 ? 1.9 : 1.4, 0, 2 * Math.PI); ctx.fill(); }
     });
-    // the distance rings: each comes in from past the screen's edge, named where there is room, and goes as it shrinks
-    // towards the Sun; a fine tick marks where the way crosses it
-    const far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy));
-    for (const [ly, name] of RINGS) {
-      const r = ly * LY * S, a = out * clamp((far * 1.05 - r) / (far * 0.35)) * clamp((r - 26) / 40);
-      if (a <= 0.01) continue;
-      ctx.globalAlpha = a * 0.34; ctx.strokeStyle = INK(1); ctx.lineWidth = hair; circle(ox, oy, r);
-      ctx.globalAlpha = a * 0.8; ctx.beginPath(); ctx.moveTo(ox + ux * r - uy * 4, oy + uy * r + ux * 4); ctx.lineTo(ox + ux * r + uy * 4, oy + uy * r - ux * 4); ctx.stroke();
-      for (const deg of [-58, -122, -28, -152, 32, 148, 90, -90]) {
-        const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180), x = ox + c * (r + 7), y = oy + s * (r + 7);
-        if (x < 14 || x > W - 14 || y < 36 || y > H - 36) continue;
-        if (c >= 0 ? x > W - 110 : x < 110) continue;
-        text(name, x, y, c >= 0 ? 'left' : 'right', a); break;
-      }
+    // the Solar System's edge: the far side of the Oort cloud, half-clear, drawn round as it comes into view
+    const rs = P.SOL * S;
+    if (rs > 3 && rs < 3 * M) {
+      ctx.globalAlpha = fade * Math.min(1, (rs - 3) / 14); ctx.strokeStyle = sand(0.6);
+      circle(ox, oy, rs, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * eGrow(prog(t, tSol - 0.25, 0.8)));
     }
-    // stars on the way, where they are; named while they stand clear of the Sun
-    for (const s of STARS) {
-      const x = X(s.x), y = Y(s.y), d = Math.hypot(x - ox, y - oy), a = out * clamp((d - 24) / 40);
-      if (a <= 0.01 || x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
-      ctx.globalAlpha = a * 0.9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 2 * Math.PI); ctx.fill();
-      text(s.name, x + (x > W - 100 ? -7 : 7), y, x > W - 100 ? 'right' : 'left', a);
+    // the galaxy: the Sun's own orbit round the centre, dashed, and the centre itself; then the edge of the disc
+    const ga = eGrow(prog(t, tGal, T.gald)), rg = P.GAL.r * S, gx = X(P.GAL.x), gy = Y(P.GAL.y);
+    if (rg < 4 * M && ga > 0) {
+      ctx.globalAlpha = fade * 0.6 * ga; ctx.strokeStyle = sand(1); ctx.setLineDash([3, 5]);
+      circle(gx, gy, P.GAL.x * S, Math.PI, Math.PI + 2 * Math.PI * ga); ctx.setLineDash([]);
+      ctx.globalAlpha = fade * ga; ctx.fillStyle = sand(0.9); ctx.beginPath(); ctx.arc(gx, gy, 1.8, 0, 2 * Math.PI); ctx.fill();
+      ctx.globalAlpha = fade; P.edge(ctx, gx, gy, rg, Math.PI - Math.PI * ga, Math.PI + Math.PI * ga, sand(0.5));
+      P.ring(ctx, gx, gy, prog(t, tGal + 0.3, 1.6), 16, SAND);
     }
-    // the pulsar map runs out from the Sun as the camera leaves the Solar System, at true distances: faint while all its
-    // lines reach far past the screen, clearer as the near ones end on it; over the picture it gathers into the plaque,
-    // drawn white with a soft dark edge so it reads on the bright nebula
-    const grow = (o, i) => eGrow(prog(t, T.s2 - 0.2 + i * T.stagger, o.l === 0 ? T.grow * 1.15 : T.grow));
-    const clear = smooth(clamp(Math.log(40 * m / (N.d * S)) / Math.log(40 / 0.4)));
-    const ma = fade * eOut(prog(t, T.s2 - 0.3, 0.8)) * lerp(0.3 + 0.7 * clear, 1, k);
-    if (k > 0) { ctx.globalAlpha = ma * k * 0.45; P.map(ctx, X, Y, S, grow, 'rgba(0, 0, 0, .6)', real, 3); }
-    ctx.globalAlpha = ma; P.map(ctx, X, Y, S, grow, `rgba(240, 240, 236, ${lerp(0.5, 0.92, k)})`, real, lerp(hair, 1.1, k));
-    // the way: its tip runs out from Earth a third of the screen ahead, until it reaches the nebula, and stays whole
-    if (t > T.s2 - 0.3) wayF = Math.max(wayF, Math.min(1, 0.32 * M / S / N.d) * eOut(prog(t, T.s2 - 0.3, 0.6)));
+    // the pulsar map, grey; the way to the nebula, white
     ctx.globalAlpha = fade;
-    P.way(ctx, X, Y, N, wayF, 'rgba(255, 255, 255, .95)');
-    if (arrive === null && wayF >= 1) arrive = t;
+    P.map(ctx, X, Y, S, (o, i) => eGrow(prog(t, tMap + i * T.stagger, o.l === 0 ? T.gc : T.grow)), GREY);
+    P.way(ctx, X, Y, N, eFill(prog(t, T.fill, T.filld)), 'rgba(255, 255, 255, .95)');
     // Earth pulses; the nebula answers when the line reaches it, and keeps answering while the picture is on its way
-    if (t > T.ring && diveAt === null) P.ring(ctx, ex, ey, ((t - T.ring) / T.period) % 1, 18, '255, 255, 255');
-    if (arrive !== null && diveAt === null) {
-      P.ring(ctx, X(N.x), Y(N.y), prog(t, arrive, 1.4), 20, '255, 255, 255');
-      if (t > arrive + 1.4) P.ring(ctx, X(N.x), Y(N.y), ((t - arrive - 1.4) / T.period) % 1, 14, '255, 255, 255');
-    }
-    // the Sun, beige, once it stands apart from Earth; Earth white; the nebula white
+    if (t > T.ring) P.ring(ctx, ex, ey, ((t - T.ring) / T.period) % 1, 18, '255, 255, 255');
+    P.ring(ctx, X(N.x), Y(N.y), prog(t, arrive, 1.4), 20, '255, 255, 255');
+    if (diveAt === null && t > arrive + 1.4) P.ring(ctx, X(N.x), Y(N.y), ((t - arrive - 1.4) / T.period) % 1, 14, '255, 255, 255');
+    // the Sun, beige, while it still stands apart from Earth; Earth white; the nebula white
     const apart = clamp((Math.hypot(ex - ox, ey - oy) - 4) / 10);
     if (apart > 0) P.dot(ctx, ox, oy, eOut(prog(t, T.sun, 0.5)) * apart, 3, sand(fade));
-    P.dot(ctx, ex, ey, eOut(prog(t, 0.05, 0.6)) * fade, 2.5, '#fff');
-    if (arrive !== null) P.dot(ctx, X(N.x), Y(N.y), eOut(prog(t, arrive, 0.45)) * fade, 2.5, '#fff');
+    P.dot(ctx, ex, ey, eOut(prog(t, T.sun + 0.1, 0.6)), 2.5, '#fff');
+    P.dot(ctx, X(N.x), Y(N.y), eOut(prog(t, arrive, 0.45)), 2.5, '#fff');
     ctx.globalAlpha = 1;
 
-    const nx = X(N.x), ny = Y(N.y);
-    P.tag(tE, ex, ey); P.tag(tN, nx, ny);
-    const rk = 50 * au;   // "Solar System" stands by the Kuiper belt's edge while the whole of it is in view
-    P.tag(tS, ox + rk * 0.64, oy - rk * 0.77); tS.style.opacity = (out * clamp((rk - 60) / 40) * clamp((1.3 * M - rk) / (0.4 * M))).toFixed(2);
-    // the centre of the Milky Way, named above its line's end, or where the line leaves the screen on the right
-    const gw = tG.offsetWidth, gx = Math.min(X(GC), W - 20);
-    tG.style.transform = `translate3d(${(gx - gw).toFixed(1)}px, ${(oy - tG.offsetHeight - 6).toFixed(1)}px, 0)`;
-    tG.style.opacity = (fade * clamp((gx - gw - 20 - ox) / 40) * clamp(Math.min(oy - 40, H - 40 - oy) / 30)).toFixed(2);
-    // once the way reaches the nebula, Earth's name gives way to it where the two are too close to name both; the
-    // nebula's name stays with the map over the picture, and fades with it
-    const close = arrive === null ? 0 : 1 - clamp((Math.hypot(nx - ex, ny - ey) - 60) / 40);
-    tE.style.opacity = (fade * (1 - close)).toFixed(3); tN.style.opacity = fade.toFixed(3);
-    if (!shown.s && t >= T.tag) { shown.s = true; tS.classList.add('on'); }
-    if (!shown.e && t >= T.earthTag) { shown.e = true; tE.classList.add('on'); }
-    if (!shown.g && arrive !== null && t >= arrive + 0.25) { shown.g = true; tG.classList.add('on'); }
-    if (!shown.n && arrive !== null && t >= arrive + 0.05) { shown.n = true; tN.classList.add('on'); }
+    P.tag(tE, ex, ey); P.tag(tN, X(N.x), Y(N.y));
+    P.tag(tS, ox + rs * 0.64, oy - rs * 0.77); tS.style.opacity = (clamp((rs - 70) / 40) * clamp((1.3 * M - rs) / (0.4 * M))).toFixed(2);
+    P.tag(tG, gx, Y(P.GAL.y - P.GAL.r));
+    if (!shown.s && t >= tSol) { shown.s = true; tS.classList.add('on'); }
+    if (!shown.g && t >= tGal + 0.35) { shown.g = true; tG.classList.add('on'); }
+    if (!shown.e && t >= T.earth) { shown.e = true; tE.classList.add('on'); }
+    if (!shown.n && t >= arrive + 0.05) { shown.n = true; tN.classList.add('on'); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1484,7 +1407,7 @@ const CONTENT = {
     tint();
     if (wasFirst) setTimeout(() => { body.classList.add('ready'); caption.show(); strip.reveal(); tint(); }, reduce ? 0 : 1800);
     if (pendingPlace != null && pendingPlace >= 0) { guide.place(pendingPlace, { force: true }); return; }
-    flyTo(end, wasFirst ? { duration: 5200 / INTRO.tempo, ease: [0.35, 0, 0.08, 1] } : { duration: 2600, ease: [0.3, 0, 0.1, 1] });
+    flyTo(end, wasFirst ? { duration: 5200, ease: [0.35, 0, 0.08, 1] } : { duration: 2600, ease: [0.3, 0, 0.1, 1] });
   }
   addEventListener('hashchange', () => show(location.hash.slice(1)));
   addEventListener('resize', () => { if (state.name && state.place < 0 && !touched) setView(toVp(home())); });
