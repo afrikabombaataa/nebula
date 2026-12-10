@@ -410,14 +410,13 @@ window.PMAP = (() => {
   return { NEB, GAL, SOL, lines, bez, map, way, edge, ring, dot, tag, prog, eOut };
 })();
 
-// The preloader, one continuous move along the way from Earth to the nebula: Earth turning on its orbit; the camera
-// draws back to the whole Solar System and eases there a moment without stopping; then on, out past the Oort cloud, while
-// the white way runs out from Earth to the nebula and Drake's pulsar map comes up around it, ever clearer, with each
-// pulsar's period in binary; out until the whole Milky Way shows, a glowing disc of stars with the map at the Sun's place
-// in it; then back in along the way to the nebula, and the screen opens quickly out of it, the nebula's name on the map.
-// The Solar System and the Milky Way are drawn in a dark beige, the pulsar map in grey, the way in white. The sky is deep:
-// stars at many depths drift away as the camera draws back and come close as it goes in. A scale at the bottom says how
-// far a short bar reaches, in light-minutes, -hours, -days and -years.
+// The preloader, one continuous move outwards, never back: Earth turning on its orbit; the camera draws back to the whole
+// Solar System and eases there a moment without stopping; then on, past the Oort cloud, while the white way runs out from
+// Earth to the nebula and Drake's pulsar map comes up around it, ever clearer, with each pulsar's period in binary; on until
+// the whole Milky Way shows, a glowing disc of stars with the map at the Sun's place in it; the screen opens out of the
+// nebula's point, the nebula's name on the map. The Solar System and the Milky Way are drawn in a dark beige, the pulsar
+// map in grey, the way in white. The sky is deep: stars at many depths drift away as the camera draws back. A scale at the
+// bottom says how far a short bar reaches, in light-minutes, -hours, -days and -years.
 window.INTRO = (() => {
   const el = document.getElementById('intro');
   let ok = false, go;
@@ -449,15 +448,15 @@ window.INTRO = (() => {
   // e1: Earth alone; s1..s2: the whole Solar System, eased through; g: the whole Milky Way, where the camera turns;
   // n: at the nebula
   const T = { sun: 0.5, earthTag: 0.25, ring: 0.3, period: 2.2, orbits: 0.8, orbitd: 0.9, ostag: 0.06,
-    e1: 0.6, s1: 2.0, s2: 2.5, g: 4.6, n: 5.9, grow: 1.4, stagger: 0.03, open: 0.9, stay: 0.3, fade: 1.3 };
-  T.hold = T.n + 0.1; T.tag = T.s1 - 0.35;
+    e1: 0.6, s1: 2.0, s2: 2.5, g: 4.8, grow: 1.4, stagger: 0.03, open: 0.9, stay: 0.3, fade: 1.3, drift: -0.07 };
+  T.hold = T.g + 0.1; T.tag = T.s1 - 0.35;
   const eGrow = P.bez(.2, .7, .2, 1), eCen = P.bez(.3, 0, .2, 1), eOpen = P.bez(.5, 0, .3, 1);
   const smooth = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, prog = P.prog, eOut = P.eOut, clamp = (x) => Math.max(0, Math.min(1, x));
   const ux = N.x / N.d, uy = N.y / N.d;   // the way's direction
 
-  let W, H, M, m, dpr, Lp, Ze, Zs, Zg, Zn, K, stars = [];
-  // the zoom, in log space, through its keys (time, log zoom, its rate): one smooth curve, slow only at the Solar
-  // System, turning at the Milky Way
+  let W, H, M, m, dpr, Lp, Ze, Zs, Zg, K, stars = [];
+  // the zoom, in log space, through its keys (time, log zoom, its rate): one smooth curve, always drawing back, slow
+  // only at the Solar System
   function lz(t) {
     if (t <= K[0][0]) return K[0][1];
     for (let i = 0; i < K.length - 1; i++) {
@@ -466,7 +465,7 @@ window.INTRO = (() => {
       const h = t1 - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u;
       return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * h * m0 + (3 * u2 - 2 * u3) * y1 + (u3 - u2) * h * m1;
     }
-    const [tl, yl, ml] = K[K.length - 1]; return yl + ml * (t - tl);   // waiting at the nebula, still creeping in
+    const [tl, yl, ml] = K[K.length - 1]; return yl + ml * (t - tl);   // waiting for the picture, still drawing back
   }
   // between two points whose zooms are known, the centre moves in step with how wide the view is, so the point ahead
   // never slides away
@@ -482,7 +481,7 @@ window.INTRO = (() => {
       const a = N.d / 2, b = 0.14 * M / S, lead = a * b / (a + b) * smooth(prog(t, T.s2 - 0.3, 1.0));
       const g = smooth(clamp(Math.log(0.45 * m / S) / Math.log(0.45 * GR / 0.42)));
       c = { x: lerp(ux * lead, gal.x, g), y: lerp(uy * lead, gal.y, g) };
-    } else c = toward(gal, Zg, N, Zn, z);                                // back in, to the nebula
+    } else c = gal;                                                       // the whole Milky Way
     return { x: c.x, y: c.y, z };
   }
   function size() {
@@ -492,10 +491,9 @@ window.INTRO = (() => {
     Ze = 1.4 * m / (AU * Lp);                   // Earth alone, its orbit a long curve through it
     Zs = 0.36 * m / (50 * AU * Lp);             // the whole Solar System: the Kuiper belt's outer edge three quarters of the screen across
     Zg = 0.42 * m / (GR * Lp);                  // the whole Milky Way
-    Zn = 0.36 * m / (N.d * Lp);                 // the nebula, the white line to it across the screen
     const L = Math.log;
     K = [[0, L(Ze) + 0.1, -0.2], [T.e1, L(Ze), -0.4], [T.s1, L(Zs), -0.12], [T.s2, L(Zs) - 0.08, -0.22],
-      [T.g, L(Zg), 0], [T.n, L(Zn), 0.06]];
+      [T.g, L(Zg), T.drift]];
     // the sky: stars at many depths, each with a place in space; their density is even on the screen at every depth
     const n = Math.round(W * H / 420);
     stars = Array.from({ length: n }, () => spawn({}, 1 + 7 * rnd() ** 0.5, true));
@@ -619,10 +617,10 @@ window.INTRO = (() => {
     if (diveAt !== null) {
       const td = t - diveAt;
       if (td >= T.open + T.stay + T.fade) { el.remove(); removeEventListener('resize', size); return; }
-      // the screen opens in a circle out of the nebula, which glides to the middle;
-      // the map stays a moment over the picture, drifting a little closer, then fades
+      // the screen opens in a circle out of the nebula, which glides to the middle; the camera keeps drawing back;
+      // the map stays a moment over the picture, then fades
       k = prog(td, 0, T.open);
-      const kc = eCen(k), z = from.z * 1.3 ** kc * 1.12 ** prog(td, T.open, T.stay + T.fade), Sd = z * Lp;
+      const kc = eCen(k), z = from.z * Math.exp(T.drift * td), Sd = z * Lp;
       const cl = (v, mm) => Math.max(-mm, Math.min(2 * mm, v));   // a skip from far out opens from the screen's edge
       hx = lerp(cl(W / 2 + (N.x - from.x) * from.z * Lp, W), W / 2, kc); hy = lerp(cl(H / 2 + (N.y - from.y) * from.z * Lp, H), H / 2, kc);
       cam = { x: N.x - (hx - W / 2) / Sd, y: N.y - (hy - H / 2) / Sd, z };
@@ -667,9 +665,10 @@ window.INTRO = (() => {
     const gr = GR * S, ga = fade * galReady * clamp((3.2 * m - gr) / (1.7 * m));
     if (ga > 0.01) {
       const gx = X(GC), gy = Y(0);
+      ctx.save(); if (hole > 0) { sky(); ctx.clip('evenodd'); }
       ctx.globalAlpha = ga; ctx.drawImage(gal, gx - gr, gy - gr, 2 * gr, 2 * gr);
       ctx.strokeStyle = sand(1); ctx.globalAlpha = ga * 0.06; ctx.lineWidth = 7; circle(gx, gy, gr);
-      ctx.globalAlpha = ga * 0.45; ctx.lineWidth = hair; circle(gx, gy, gr);
+      ctx.globalAlpha = ga * 0.45; ctx.lineWidth = hair; circle(gx, gy, gr); ctx.restore();
     }
     // the Oort cloud: a thin shell of comets from 2,000 to 100,000 AU, seen from outside as a faint haze, densest
     // towards its rim, its outer edge a fine line; it shows as the camera leaves the Solar System
@@ -732,15 +731,16 @@ window.INTRO = (() => {
     scale(S, (diveAt === null ? 1 : 1 - prog(t - diveAt, 0, 0.6)) * eOut(prog(t, 0.2, 0.8)));   // the scale belongs to the map: it goes as the screen opens
     ctx.globalAlpha = 1;
 
-    const nx = X(N.x), ny = Y(N.y);
+    const nx = X(N.x), ny = Y(N.y), on = diveAt === null ? 1 : 0;   // as the screen opens only the nebula's name stays
     P.tag(tE, ex, ey); P.tag(tN, nx, ny);
     const rk = 50 * au;   // "Solar System" stands by the Kuiper belt's edge while the whole of it is in view
-    P.tag(tS, ox + rk * 0.64, oy - rk * 0.77); tS.style.opacity = (clamp((rk - 60) / 40) * clamp((1.3 * M - rk) / (0.4 * M))).toFixed(2);
+    P.tag(tS, ox + rk * 0.64, oy - rk * 0.77); tS.style.opacity = (on * clamp((rk - 60) / 40) * clamp((1.3 * M - rk) / (0.4 * M))).toFixed(2);
     // "Milky Way" by the disc's edge, up and to the right, while the whole of it is in view
-    P.tag(tG, X(GC) + gr * 0.6, Y(0) - gr * 0.8); tG.style.opacity = (galReady * clamp((2.2 * m - gr) / (0.8 * m))).toFixed(2);
-    // the nebula's name gives way while the nebula and Earth are too close to name both; it stays on the map over the
-    // picture, and fades with it
-    tN.style.opacity = (fade * clamp((Math.hypot(nx - ex, ny - ey) - 60) / 40)).toFixed(3);
+    P.tag(tG, X(GC) + gr * 0.6, Y(0) - gr * 0.8); tG.style.opacity = (on * galReady * clamp((2.2 * m - gr) / (0.8 * m))).toFixed(2);
+    // once the way reaches the nebula, Earth's name gives way to it where the two are too close to name both; the
+    // nebula's name stays on the map over the picture, and fades with it
+    const close = arrive === null ? 0 : 1 - clamp((Math.hypot(nx - ex, ny - ey) - 60) / 40);
+    tE.style.opacity = (on * (1 - close)).toFixed(3); tN.style.opacity = fade.toFixed(3);
     if (!shown.s && t >= T.tag) { shown.s = true; tS.classList.add('on'); }
     if (!shown.e && t >= T.earthTag) { shown.e = true; tE.classList.add('on'); }
     if (!shown.g && galReady && gr < 1.8 * m) { shown.g = true; tG.classList.add('on'); }
