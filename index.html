@@ -409,16 +409,17 @@ window.PMAP = (() => {
   return { NEB, GAL, SOL, lines, bez, map, way, edge, ring, dot, tag, prog, eOut };
 })();
 
-// The preloader, in one line: Earth alone; the Solar System comes up round it; the camera draws back out of it, past
-// the Oort cloud to its edge; then out along Drake's pulsar map, slowly and then faster, until the whole map shows;
-// then in along a white line to the first picture, and the screen opens out of it, the nebula's name still on the map.
+// The preloader, in one move: Earth turning on its orbit; the camera sets off, slowly and then faster, back through the
+// Solar System to its edge, on along Drake's pulsar map, and settles on the nebula at the end of a white line; the
+// screen opens out of it, the nebula's name still on the map. No stops on the way.
 // The Solar System is drawn in a dark beige, the pulsar map in grey, the way in white. The sky is deep: stars at many
 // depths drift away as the camera draws back and come close as it goes in, so it is never empty. A scale at the
 // bottom says how far a short bar reaches, in light-minutes, -hours, -days and -years.
 window.INTRO = (() => {
   const el = document.getElementById('intro');
   let ok = false, go;
-  const api = { dive: new Promise((r) => { go = r; }), ready() { ok = true; }, open: false };
+  const TEMPO = 0.5;   // the whole preloader plays at half the pace its times below are written in
+  const api = { dive: new Promise((r) => { go = r; }), ready() { ok = true; }, open: false, tempo: TEMPO };
   if (!el) { go(); return api; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); go(); return api; }
   setTimeout(() => { ok = true; }, 12000);   // never hold the page for long, whatever happens to the picture
@@ -448,30 +449,32 @@ window.INTRO = (() => {
     return [q * Math.cos(a), q * Math.sin(a), 0.12 + 0.3 * rnd()];
   });
 
-  // the stops: Earth; the Solar System round it; its edge; the whole pulsar map; the nebula
-  const T = { sun: 0.45, earthTag: 0.25, ring: 0.3, period: 2.2,
-    e1: 0.55, s1: 1.6, orbits: 0.6, orbitd: 0.8, ostag: 0.05,
-    o0: 1.75, o1: 2.6, m0: 2.7, m1: 4.2, grow: 1.1, stagger: 0.02,
-    n0: 4.3, n1: 5.35, fill: 4.45, filld: 0.8, hold: 5.45, open: 1.4, stay: 0.4, fade: 2.0 };
+  // Earth a moment alone, then one move from it to the nebula: it gathers speed, eases (never stops) as the whole Solar
+  // System comes into view at sol, gathers speed again along the pulsar map and settles on the nebula
+  const T = { sun: 0.45, earthTag: 0.25, ring: 0.3, period: 2.2, orbits: 0.35, orbitd: 0.8, ostag: 0.05,
+    m0: 0.35, sol: 1.85, m1: 3.3, ease: 0.35, grow: 1.0, stagger: 0.02, filld: 0.75, open: 1.4, stay: 0.4, fade: 2.0 };
+  T.fill = T.m1 - T.filld + 0.05; T.hold = T.m1 + 0.2;
   const arrive = T.fill + T.filld;
-  const eGrow = P.bez(.2, .7, .2, 1), eMove = P.bez(.6, 0, .3, 1), eAcc = P.bez(.75, 0, .55, 1), eCam = P.bez(.6, 0, .2, 1),
+  const eGrow = P.bez(.2, .7, .2, 1),
     eFill = P.bez(.55, 0, .25, 1), eCen = P.bez(.3, 0, .2, 1), eOpen = P.bez(.5, 0, .3, 1);
   const smooth = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, prog = P.prog, eOut = P.eOut, clamp = (x) => Math.max(0, Math.min(1, x));
 
-  let W, H, dpr, Lp, Ze, Zp, Zs, Zm, Zn, tSol = 2.4, stars = [];
-  // zoom in log space; the centre moves in step with how wide the view is, so a near point never slides away
-  function path(a, b, k) {
-    const z = Math.exp(lerp(Math.log(a.z), Math.log(b.z), k)), w = (1 / z - 1 / a.z) / (1 / b.z - 1 / a.z);
-    return { x: lerp(a.x, b.x, w), y: lerp(a.y, b.y, w), z };
+  let W, H, dpr, Lp, Ze, Zs, Zn, qs = 0.5, tSol = 1.5, stars = [];
+  // how far along the move the camera is (0 Earth, 1 the nebula, qs the Solar System's edge): two smooth pieces that meet
+  // at sol with the same, slower speed, so the camera eases through the Solar System without stopping
+  const herm = (s, p0, m0, p1, m1) => { const s2 = s * s, s3 = s2 * s;
+    return (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * m1; };
+  function along(t) {
+    const dA = T.sol - T.m0, dB = T.m1 - T.sol, v = T.ease * Math.min(qs / dA, (1 - qs) / dB);
+    if (t <= T.m0) return 0; if (t >= T.m1) return 1;
+    return t < T.sol ? herm((t - T.m0) / dA, 0, 0, qs, v * dA) : herm((t - T.sol) / dB, qs, v * dB, 1, 0);
   }
   function plan(t) {
-    const e = earthAt(t), earth = { x: e.x, y: e.y, z: Ze }, sun = { x: 0, y: 0, z: Zp }, sol = { x: 0, y: 0, z: Zs };
-    const map = { x: 0.12, y: 0, z: Zm }, near = { x: N.x * 0.55, y: N.y * 0.55, z: Zn };
-    if (t < T.e1) return { ...earth, z: Ze * lerp(1.1, 1, eOut(prog(t, 0, T.e1))) };    // Earth alone, the camera with it
-    if (t < T.o0) return path(earth, sun, eMove(prog(t, T.e1, T.s1 - T.e1)));            // back to the Sun: the Solar System round Earth
-    if (t < T.m0) return path(sun, sol, eMove(prog(t, T.o0, T.o1 - T.o0)));              // out of it, to its edge
-    if (t < T.n0) return path(sol, map, eAcc(prog(t, T.m0, T.m1 - T.m0)));               // along the pulsar map, slowly, then faster
-    return path(map, near, eCam(prog(t, T.n0, T.n1 - T.n0)));                            // in to the nebula
+    const e = earthAt(t), near = { x: N.x * 0.55, y: N.y * 0.55 };
+    if (t < T.m0) return { x: e.x, y: e.y, z: Ze * lerp(1.06, 1, eOut(prog(t, 0, T.m0))) };   // Earth alone, the camera with it
+    // zoom in log space; the centre moves in step with how wide the view is, so a near point never slides away
+    const z = Math.exp(lerp(Math.log(Ze), Math.log(Zn), along(t))), w = (1 / z - 1 / Ze) / (1 / Zn - 1 / Ze);
+    return { x: lerp(e.x, near.x, w), y: lerp(e.y, near.y, w), z };
   }
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 3); W = innerWidth; H = innerHeight;
@@ -479,11 +482,11 @@ window.INTRO = (() => {
     const m = Math.min(W, H);
     Lp = Math.min(W / 2 - 20, H / 2 - 20) / 0.9;
     Ze = 1.4 * m / (AU * Lp);                   // Earth alone, its orbit a long curve through it
-    Zp = 0.14 * m / (AU * Lp);                  // the inner planets round the Sun
-    Zs = 0.3 * m / (P.SOL * Lp);                // the Solar System's edge, three fifths of the screen across
-    Zm = 0.5 * m / Lp;                          // the whole pulsar map: its lines reach the screen's edges
-    Zn = 0.36 * m / (N.d * Lp);
-    for (let t = T.o0; t < T.m0; t += 0.005) if (P.SOL * plan(t).z * Lp < 0.42 * m) { tSol = t; break; }
+    Zs = 0.3 * m / (P.SOL * Lp);                // the whole Solar System, its edge three fifths of the screen across
+    Zn = 0.36 * m / (N.d * Lp);                 // the nebula, the white line to it across the screen
+    qs = Math.log(Ze / Zs) / Math.log(Ze / Zn);
+    // the Solar System's edge is named as it comes into view
+    for (let t = T.m0; t < T.m1; t += 0.004) if (P.SOL * plan(t).z * Lp < 0.42 * m) { tSol = t; break; }
     // the sky: stars at many depths, each with a place in space; their density is even on the screen at every depth
     const n = Math.round(W * H / 420);
     stars = Array.from({ length: n }, () => spawn({}, 1 + 7 * rnd() ** 0.5, true));
@@ -529,7 +532,7 @@ window.INTRO = (() => {
   el.addEventListener('pointerdown', () => { skip = true; });
 
   function frame() {
-    const now = performance.now(), t = (now - start) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const now = performance.now(), t = (now - start) / 1000 * TEMPO, dt = Math.min(0.05, (now - last) / 1000) * TEMPO; last = now;
     if (diveAt === null && ok && (t >= T.hold || skip)) { diveAt = t; from = plan(t); el.classList.add('out'); go(); }
     let cam = plan(t), fade = 1, zr = 1, hole = 0, k = 0, hx = 0, hy = 0;
     if (diveAt !== null) {
@@ -607,7 +610,7 @@ window.INTRO = (() => {
     }
     // the pulsar map, grey, its lines running out from the Sun as the camera sets off along them; the way, white
     ctx.globalAlpha = fade;
-    P.map(ctx, X, Y, S, (o, i) => eGrow(prog(t, T.m0 - 0.15 + i * T.stagger, o.l === 0 ? T.grow * 1.2 : T.grow)), GREY);
+    P.map(ctx, X, Y, S, (o, i) => eGrow(prog(t, T.sol - 0.1 + i * T.stagger, o.l === 0 ? T.grow * 1.2 : T.grow)), GREY);
     P.way(ctx, X, Y, N, eFill(prog(t, T.fill, T.filld)), 'rgba(255, 255, 255, .95)');
     // Earth pulses; the nebula answers when the line reaches it, and keeps answering while the picture is on its way
     if (t > T.ring) P.ring(ctx, ex, ey, ((t - T.ring) / T.period) % 1, 18, '255, 255, 255');
@@ -1417,7 +1420,7 @@ const CONTENT = {
     tint();
     if (wasFirst) setTimeout(() => { body.classList.add('ready'); caption.show(); strip.reveal(); tint(); }, reduce ? 0 : 1800);
     if (pendingPlace != null && pendingPlace >= 0) { guide.place(pendingPlace, { force: true }); return; }
-    flyTo(end, wasFirst ? { duration: 5200, ease: [0.35, 0, 0.08, 1] } : { duration: 2600, ease: [0.3, 0, 0.1, 1] });
+    flyTo(end, wasFirst ? { duration: 5200 / INTRO.tempo, ease: [0.35, 0, 0.08, 1] } : { duration: 2600, ease: [0.3, 0, 0.1, 1] });
   }
   addEventListener('hashchange', () => show(location.hash.slice(1)));
   addEventListener('resize', () => { if (state.name && state.place < 0 && !touched) setView(toVp(home())); });
