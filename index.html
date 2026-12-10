@@ -1018,9 +1018,24 @@ const CONTENT = {
     return A.offsetWidth + (Bn.offsetWidth - A.offsetWidth) * t + LENS;
   }
   function centreOn(k, animate = true) {
+    cancelAnimationFrame(followRaf);
     const b = items()[k]; if (!b) return;
     offset = offsetFor(k);
     placeTrack(offset, animate); lensTo(b.offsetWidth + LENS, animate);
+  }
+  // while the folded strip opens again its width changes every frame: the chosen item is held under the lens all the
+  // way, as if the strip grew round it, then set for good
+  let followRaf = 0;
+  function follow(k) {
+    cancelAnimationFrame(followRaf);
+    const b = items()[k]; if (!b) return;
+    lensTo(b.offsetWidth + LENS, false);
+    const t0 = performance.now();
+    const run = (now) => {
+      offset = offsetFor(k); placeTrack(offset, false);
+      followRaf = now - t0 < 1000 ? requestAnimationFrame(run) : 0;
+    };
+    run(t0);
   }
   // after a step into the first or last turn, the strip jumps, unseen, to the same item in the middle turn
   function normalise() {
@@ -1088,7 +1103,9 @@ const CONTENT = {
     if (back) setMode('tour');
     k = clamp(k, 0, 3 * N - 1);
     const j = mod(k, N), it = turn[j];
-    pos = k; mark(j); centreOn(pos); normalise();
+    pos = k; mark(j);
+    if (back) follow(pos); else centreOn(pos);
+    normalise();
     if (it.next) { location.hash = it.next; return; }
     const c = CONTENT[currentName], i = it.i;
     if (i === place && !force) { if (back) enter(); return; }
@@ -1113,6 +1130,7 @@ const CONTENT = {
   const justMoved = () => performance.now() - movedAt < 350;
   pill.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || mode === 'free') return;
+    cancelAnimationFrame(followRaf);
     g = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null };
   });
   pill.addEventListener('pointermove', (e) => {
