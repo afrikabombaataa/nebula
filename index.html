@@ -14,7 +14,8 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
 // picture leaves two bands of plain colour, under the clock and under the address bar. There the picture is laid in the
 // page's flow instead and runs under both bars: the page stands scrolled by the clock's height (--bt) and the picture
 // goes on past the lower edge (--bb). Safari does not tell how tall the bars are: the screen's height less the window's
-// is both together; the clock's band is guessed from the screen (62 under a Dynamic Island, 50 under a notch, 24 otherwise)
+// is both together; the clock's band is guessed from the screen (70 under a Dynamic Island, 56 under a notch, 24 otherwise,
+// a few points more than the band itself)
 // and a little more is kept below. Elsewhere nothing changes.
 (() => {
   const ua = navigator.userAgent, v = +((ua.match(/Version\/(\d+)/) || [])[1] || 0);
@@ -25,7 +26,7 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
   function fit() {
     const H = Math.max(screen.width, screen.height), S = H - innerHeight;
     if (innerWidth > innerHeight || S < 40) { root.classList.remove('bleed'); T = 0; if (scrollY) scrollTo(0, 0); return; }
-    T = H >= 852 ? 62 : H >= 812 ? 50 : 24;
+    T = H >= 852 ? 70 : H >= 812 ? 56 : 24;
     root.style.setProperty('--bt', T + 'px');
     root.style.setProperty('--bb', Math.max(0, S - T) + 24 + 'px');
     root.classList.add('bleed');
@@ -148,6 +149,10 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
     clip-path: inset(var(--bt) 0 var(--bb) 0); transition: opacity 1.6s var(--ease), clip-path 1.2s var(--ease); }
   html.bleed body.ready #v { clip-path: inset(0); }
   html.bleed body.switching #v { transition-duration: .6s, 1.2s; }
+  /* Safari lays a soft blur under the clock and mixes into it the page's background colour; a page cannot switch it off.
+     So the background takes the colour of the picture's upper edge (--tint, kept up to date by the script) and the blur
+     reads as the picture itself, not as a dark band */
+  html.bleed, html.bleed body { background-color: var(--tint, var(--void)); transition: background-color .5s var(--ease); }
   html.bleed body.cut #v { transition: none; }
   .menu-open #shade { display: block; }
 
@@ -304,27 +309,21 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
   .chev path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ---------- hands on the picture: once the picture is zoomed or moved by hand, the caption types itself away and the
-     strip folds to the right into a plus. The plus opens the bare list, free to run under the finger and to coast on;
-     a place chosen there brings the lens and the caption back. The plus turns into a minus, as the menu's does ---------- */
+     strip folds to the right into a plus. A tap or a swipe on the plus finds the place nearest to where one is looking,
+     opens the strip on it with the lens and the caption, and brings the picture round to that place ---------- */
   #pill { transition: opacity 1s var(--ease), transform 1.2s var(--ease), width .6s var(--ease) .12s, left .6s var(--ease) .12s; }
   .strip { transition: opacity .25s var(--ease), transform .5s var(--ease); }
   .chev { transition: opacity .25s var(--ease); }
   .free #pill { width: var(--pill); cursor: default; }
-  .free.browse #pill { width: 440px; cursor: grab; }
   .free .strip, .free .lens, .free .chev { opacity: 0; pointer-events: none; }
   .free .strip { transform: translateX(18px); }
-  .browse .strip { opacity: 1; transform: none; pointer-events: auto;
-    transition: opacity .45s var(--ease) .3s, transform .8s var(--ease) .3s;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 10px, #000 16%, #000 74%, transparent calc(100% - var(--pill) + 4px), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, transparent 10px, #000 16%, #000 74%, transparent calc(100% - var(--pill) + 4px), transparent 100%); }
   .fold { position: absolute; z-index: 3; top: 0; right: 0; width: calc(var(--pill) - 2px); height: 100%; border-radius: 50%;
     opacity: 0; pointer-events: none; transition: opacity .25s var(--ease), transform .6s var(--ease); }
   .fold::before, .fold::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 1px; background: #fff;
     transform: translate(-50%, -50%); transition: transform .6s var(--ease); }
   .fold::after { transform: translate(-50%, -50%) rotate(90deg); }
-  .free .fold { opacity: 1; pointer-events: auto; transition: opacity .4s var(--ease) .5s, transform .6s var(--ease); }
-  .browse .fold { transform: rotate(180deg); transition-delay: 0s; }
-  .browse .fold::after { transform: translate(-50%, -50%) rotate(0deg); }
+  .fold:focus-visible { outline: 1px solid #fff; outline-offset: -4px; }
+  .free .fold { opacity: 1; pointer-events: auto; touch-action: none; cursor: pointer; transition: opacity .4s var(--ease) .5s, transform .6s var(--ease); }
 
   @media (max-width: 760px) {
     .cap, .pill { left: max(var(--edge), env(safe-area-inset-left)); right: max(var(--edge), env(safe-area-inset-right)); width: auto; }
@@ -332,7 +331,6 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
     .pill { bottom: max(var(--edge), env(safe-area-inset-bottom)); }
     .lead { padding-left: 16px; }
     .free #pill { width: auto; left: calc(100% - max(var(--edge), env(safe-area-inset-right)) - var(--pill)); }
-    .free.browse #pill { left: max(var(--edge), env(safe-area-inset-left)); width: auto; }
   }
   @media (max-width: 480px) {
     .credit { font-size: 10.5px; }
@@ -625,7 +623,7 @@ window.INTRO = (() => {
   <div class="strip" id="strip"><nav class="track" id="chapters" aria-label="Places"></nav></div>
   <svg class="chev l" viewBox="0 0 6 10" aria-hidden="true"><path d="M5 1L1 5l4 4"/></svg>
   <svg class="chev r" viewBox="0 0 6 10" aria-hidden="true"><path d="M1 1l4 4-4 4"/></svg>
-  <button class="fold" id="fold" type="button" aria-label="Show places" aria-expanded="false"></button>
+  <button class="fold" id="fold" type="button" aria-label="Show the nearest place"></button>
 </div>
 <div id="shade" aria-hidden="true"></div>
 </div>
@@ -691,7 +689,7 @@ const CONTENT = {
   // ----- caption: typed. The words are laid out first, unseen, then shown one after another -----
   const leadEl = $('lead');
   let capTok = [], capReady = false, capT = 0;
-  let mode = 'tour';   // tour: the caption and the lens; free: hands on the picture, the strip folded; browse: the bare list open
+  let mode = 'tour';   // tour: the caption and the lens; free: hands on the picture, the caption gone and the strip folded
   const words = (s, k) => s.split(/\s+/).filter(Boolean).map((w) => ({ w, k }));
   const tokens = (key, text) => [...words(key, true), ...words(text, false)];
   // the pace of vessel7.com's typer: the whole caption in about a second, a word every 12 to 32 ms
@@ -1058,40 +1056,31 @@ const CONTENT = {
     else revealPlaces = reveal;
   }
 
-  // ----- the three states of the strip -----
+  // ----- the two states of the strip -----
   const fold = $('fold');
-  let glideRaf = 0;
-  const stopGlide = () => { cancelAnimationFrame(glideRaf); glideRaf = 0; };
   function setMode(m) {
     if (m === mode) return;
     const was = mode; mode = m;
-    stopGlide();
-    body.classList.toggle('free', m !== 'tour');
-    body.classList.toggle('browse', m === 'browse');
-    fold.setAttribute('aria-expanded', String(m === 'browse'));
-    fold.setAttribute('aria-label', m === 'browse' ? 'Hide places' : 'Show places');
+    body.classList.toggle('free', m === 'free');
     if (was === 'tour') leave();
   }
   function goFree() { if (body.classList.contains('ready') && currentName) setMode('free'); }
-  fold.addEventListener('click', (e) => { e.stopPropagation(); setMode(mode === 'browse' ? 'free' : 'browse'); });
-  // the bare list runs round without an end: it keeps its middle inside the middle turn of the three
-  function wrap() {
-    const all = items(); if (all.length < 2 * N + 1) return 0;
-    const L = all[N].offsetLeft - 12, tw = all[2 * N].offsetLeft - all[N].offsetLeft, c = strip.clientWidth / 2 - offset;
-    const d = c < L ? -tw : c >= L + tw ? tw : 0;
-    offset += d; return d;
+  // the place nearest to what is on screen: close in position for its size, and close in scale
+  function nearest() {
+    const v = current(), c = CONTENT[currentName];
+    let best = -1, bs = Infinity;
+    [{ i: -1, p: toVp(home()) }, ...c.places.map((p, i) => ({ i, p: toVp(p) }))].forEach(({ i, p }) => {
+      const sc = Math.hypot(v.cx - p.cx, v.cy - p.cy) / Math.max(v.w, p.w) + 0.6 * Math.abs(Math.log(v.w / p.w));
+      if (sc < bs) { bs = sc; best = i; }
+    });
+    goPlace(best, true);
   }
-  // let go with speed and it coasts on, slowing the way a phone's lists do
-  function glide(v) {
-    stopGlide(); if (reduce || Math.abs(v) < 0.05) return;
-    let last = performance.now();
-    const run = (now) => {
-      const dt = Math.min(40, now - last); last = now;
-      offset += v * dt; v *= Math.exp(-dt / 325); wrap(); placeTrack(offset, false);
-      glideRaf = Math.abs(v) > 0.02 ? requestAnimationFrame(run) : 0;
-    };
-    glideRaf = requestAnimationFrame(run);
-  }
+  // a tap or a swipe on the plus, whichever way; the keyboard's Enter too
+  let foldId = null;
+  fold.addEventListener('pointerdown', (e) => { e.stopPropagation(); foldId = e.pointerId; try { fold.setPointerCapture(e.pointerId); } catch (_) {} });
+  fold.addEventListener('pointerup', (e) => { if (e.pointerId !== foldId) return; foldId = null; e.stopPropagation(); if (mode === 'free') nearest(); });
+  fold.addEventListener('pointercancel', () => { foldId = null; });
+  fold.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0 && mode === 'free') nearest(); });
 
   // choose the item at k on the track: a place (fly there), or the way on to the other picture
   function select(k, force = false) {
@@ -1124,8 +1113,7 @@ const CONTENT = {
   const justMoved = () => performance.now() - movedAt < 350;
   pill.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || mode === 'free') return;
-    if (mode === 'browse') stopGlide();
-    g = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, o: offset, s: [[performance.now(), e.clientX]] };
+    g = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null };
   });
   pill.addEventListener('pointermove', (e) => {
     if (!g || e.pointerId !== g.id) return;
@@ -1135,23 +1123,11 @@ const CONTENT = {
       g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
       if (g.axis === 'x') { clearTimeout(normT); try { pill.setPointerCapture(e.pointerId); } catch (_) {} placeTrack(offset, false); pill.classList.add('dragging'); }
     }
-    if (g.axis === 'x' && mode === 'browse') {
-      offset = g.o + dx; g.o += wrap(); placeTrack(offset, false);
-      g.s.push([performance.now(), e.clientX]); if (g.s.length > 6) g.s.shift();
-      return;
-    }
     if (g.axis === 'x') { placeTrack(offset + dx, false); lensTo(lensAt(offset + dx), false); }
   });
   function release(e) {
     if (!g || e.pointerId !== g.id) return;
     pill.classList.remove('dragging');
-    if (g.axis === 'x' && mode === 'browse') {
-      movedAt = performance.now();
-      const now = performance.now(), s = g.s.filter(([t]) => now - t < 90), a = s[0], b = s[s.length - 1];
-      const v = e.type !== 'pointercancel' && a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
-      g = null; glide(clamp(v, -4, 4));
-      return;
-    }
     if (g.axis === 'x') {
       movedAt = performance.now();
       const cur = pos;
@@ -1171,7 +1147,7 @@ const CONTENT = {
 
   addEventListener('keydown', (e) => {
     if (!currentName || e.metaKey || e.ctrlKey || e.altKey || e.target === dial) return;
-    if (e.key === 'Escape') { if (body.classList.contains('menu-open')) setMenu(false); else if (mode === 'browse') setMode('free'); else goPlace(-1, true); return; }
+    if (e.key === 'Escape') { if (body.classList.contains('menu-open')) setMenu(false); else goPlace(-1, true); return; }
     if (body.classList.contains('menu-open')) return;
     // arrows step along the loop, unless the image itself has focus
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest?.('#v')) {
@@ -1275,6 +1251,53 @@ const CONTENT = {
     } else mOn = false;
   }
   addEventListener('resize', () => { if (mOn) { mSize(); if (reduce) mFrame(); } });
+
+  // ----- iPhone Safari: the colour of the picture's upper edge, for the blur under the clock (see the CSS) -----
+  // A copy of the whole picture 256 px across (one tile of the pyramid) is read once; a few points along the band under
+  // the clock are looked up in it as the picture moves, and their mean becomes the page's background.
+  const tint = (() => {
+    const root = document.documentElement, thumbs = {};
+    let last = 0, later = 0;
+    function thumb(name) {
+      if (thumbs[name]) return thumbs[name];
+      const m = tiles[name], L = Math.min(8, Math.ceil(Math.log2(Math.max(m.width, m.height))));
+      const o = thumbs[name] = { d: null }, img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => { try {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+        o.d = x.getImageData(0, 0, c.width, c.height); run();
+      } catch (_) {} };
+      img.src = `${m.url}${L}/0_0.${m.format}`;
+      return o;
+    }
+    function run() {
+      if (!root.classList.contains('bleed')) return;
+      if (!body.classList.contains('ready') || body.classList.contains('menu-open') || body.classList.contains('switching') || !currentName || !item) {
+        root.style.removeProperty('--tint'); return;
+      }
+      const o = thumb(currentName), d = o.d; if (!d) return;
+      const m = tiles[currentName], el = $('v'), W = el.clientWidth;
+      const band = (parseFloat(getComputedStyle(root).getPropertyValue('--bt')) || 0) + 20;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) {
+        const q = item.viewerElementToImageCoordinates(new OpenSeadragon.Point(W * (i + .5) / 9, band * (j + .5) / 3));
+        const x = Math.floor(q.x / m.width * d.width), y = Math.floor(q.y / m.height * d.height);
+        n++;
+        if (x < 0 || y < 0 || x >= d.width || y >= d.height) { r += 5; g += 5; b += 5; continue; }   // off the picture: the void
+        const k = (y * d.width + x) * 4; r += d.data[k]; g += d.data[k + 1]; b += d.data[k + 2];
+      }
+      root.style.setProperty('--tint', `rgb(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)})`);
+    }
+    // at most every 150 ms while the picture moves, and once more when it stops
+    return () => {
+      if (!root.classList.contains('bleed')) return;
+      const now = performance.now(); clearTimeout(later);
+      if (now - last > 150) { last = now; run(); } else later = setTimeout(() => { last = performance.now(); run(); }, 160);
+    };
+  })();
+  viewer.addHandler('update-viewport', tint);
+  new MutationObserver(tint).observe(body, { attributes: true, attributeFilter: ['class'] });
 
   // ----- the menu: opens on the left, the page slides right and keeps a strip in view; the strip or the minus close it -----
   const menu = $('menu');
