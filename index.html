@@ -411,14 +411,15 @@ window.PMAP = (() => {
   return { NEB, GAL, SOL, lines, bez, map, way, edge, ring, dot, tag, prog, eOut };
 })();
 
-// The preloader, worked on in the lab. Earth close up on its orbit, and Drake's pulsar map running out from it in every
-// direction, drawn as on the plaque, each period in binary along its line: a chart that goes with Earth, its own size on
-// the screen whatever the scale. The camera draws back to the Solar System and eases there; then out in one move along the
-// white way to the nebula, one direction among the map's: Earth stays in view, drifting to the right, the way running
-// out from it ever longer as the scale falls; the other nebula's direction is drawn too, and named. The way reaches the
-// nebula, and the end is the site's own: the screen opens out of the nebula, the map stays a moment over the picture,
-// drifting a little closer, then fades. The Solar System is drawn in a dark beige, the pulsar map in grey, the way to the nebula in white; faint
-// rings mark every power of ten; a scale at the bottom says how far a short bar reaches.
+// The preloader. Earth close up on its orbit, and Drake's pulsar map running out from it in every
+// direction, drawn as on the plaque, each period in binary along its line, a chart that goes with Earth and unfolds on the
+// way out until it is the site's own map on its own scale. The camera draws back to the whole Solar System, out to its
+// edge, the heliopause, named, and eases there half a second. Then, from Earth, the white way to Orion grows across the
+// screen as the camera draws back, a ruler with a count of how far it has reached; at Orion the camera eases, and the way
+// goes on to Carina, five times as far, the camera drawing back again until it reaches it. Earth stays in view all the
+// while, drifting to the right. The screen opens out of Carina: the map stays a moment over the picture with the names,
+// drifting a little closer, then fades. The Solar System is drawn in a dark beige, the map in grey, the ways in white;
+// faint rings mark every power of ten; a scale at the bottom says how far a short bar reaches.
 window.INTRO = (() => {
   const el = document.getElementById('intro');
   let ok = false, go;
@@ -429,9 +430,11 @@ window.INTRO = (() => {
   setTimeout(() => { ok = true; }, 12000);   // never hold the page for long, whatever happens to the picture
   api.open = true;
 
-  const P = PMAP, key = location.hash.slice(1) === 'carina' ? 'carina' : 'orion', N = P.NEB[key], N2 = P.NEB[key === 'orion' ? 'carina' : 'orion'];
-  const tE = document.getElementById('iE'), tN = document.getElementById('iT'), tN2 = document.getElementById('iT2'), tS = document.getElementById('iS');
-  [[tN, N], [tN2, N2]].forEach(([g, n]) => { const [a, b] = g.querySelectorAll('i'); a.textContent = n.name; b.textContent = n.far; g.classList.toggle('l', n.x < 0); });
+  // two stops: Orion first, 1,500 light-years out; then on to Carina, 7,500, where the screen opens
+  const P = PMAP, N1 = P.NEB.orion, N = P.NEB.carina;
+  const OPEN = location.hash.slice(1) === 'orion' ? N1 : N;   // the screen opens out of the picture asked for: Carina, unless the link names Orion
+  const tE = document.getElementById('iE'), tN1 = document.getElementById('iT'), tN = document.getElementById('iT2'), tS = document.getElementById('iS');
+  [[tN1, N1], [tN, N]].forEach(([g, n]) => { const [a, b] = g.querySelectorAll('i'); a.textContent = n.name; b.textContent = n.far; g.classList.toggle('l', n.x < 0); });
   const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
 
   // the beige of the Solar System; the grey of the pulsar map; the white of the way
@@ -456,13 +459,13 @@ window.INTRO = (() => {
   // e1: Earth close up; s1..s2: the Solar System, eased through; a..b: out at an even pace; n: the whole way on screen.
   // The opening keeps the site's own times: open, stay, fade
   const T = { stars: 0.7, sun: 0.35, orbits: 0.3, orbitd: 0.8, ostag: 0.05, earth: 0.25, ring: 0.3, period: 2.2,
-    e1: 0.5, s1: 1.8, s2: 2.25, a: 2.9, b: 4.2, n: 4.9, map: 0.4, stagger: 0.035, grow: 1.3, gc: 1.6,
+    e1: 0.5, s1: 1.8, s2: 2.3, a: 2.82, b: 3.86, n1: 4.42, n: 6.1, map: 0.4, stagger: 0.035, grow: 1.3, gc: 1.6,
     open: 1.4, stay: 0.4, fade: 2.0, drift: -0.05 };
   T.hold = T.n + 0.2;
-  const eGrow = P.bez(.2, .7, .2, 1), eCen = P.bez(.3, 0, .2, 1), eOpen = P.bez(.5, 0, .3, 1);
+  const eLead = P.bez(.3, .45, .35, 1), eGrow = P.bez(.2, .7, .2, 1), eCen = P.bez(.3, 0, .2, 1), eOpen = P.bez(.5, 0, .3, 1);
   const smooth = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, prog = P.prog, eOut = P.eOut, clamp = (x) => Math.max(0, Math.min(1, x));
 
-  let W, H, M, m, dpr, Lp, Ze, Zs, Zn, K, tSol = 2, stars = [];
+  let W, H, M, m, dpr, Lp, Ze, Zs, Zn1, Zn, K, tSol = 2, stars = [];
   // the zoom, in log space, through its keys (time, log zoom, its rate): one smooth curve, always drawing back
   function lz(t) {
     if (t <= K[0][0]) return K[0][1];
@@ -479,11 +482,12 @@ window.INTRO = (() => {
   // it drifts out to the right as the view widens, and sits there, the way running away from it
   const toward = (a, za, b, zb, z) => { const w = clamp((1 / z - 1 / za) / (1 / zb - 1 / za)); return { x: lerp(a.x, b.x, w), y: lerp(a.y, b.y, w) }; };
   function plan(t) {
-    const z = Math.exp(lz(t)), sun = { x: 0, y: 0 }, near = { x: N.x * 0.55, y: N.y * 0.55 };
+    const z = Math.exp(lz(t)), sun = { x: 0, y: 0 }, near1 = { x: N1.x * 0.55, y: N1.y * 0.55 }, near = { x: N.x * 0.55, y: N.y * 0.55 };
     let c;
     if (t < T.e1) c = earthAt(t);                                         // Earth close up, the camera with it
     else if (t < T.s1) c = toward(earthAt(t), Ze, sun, Zs, z);            // back to the Solar System
-    else c = toward(sun, Zs, near, Zn, z);                                // out along the way
+    else if (t < T.n1) c = toward(sun, Zs, near1, Zn1, z);               // out along the way to Orion
+    else c = toward(near1, Zn1, near, Zn, z);                             // on along the way to Carina
     return { x: c.x, y: c.y, z };
   }
   const when = (test) => { for (let t = T.s1; t < T.n; t += 0.005) if (test(plan(t))) return t; return T.n; };
@@ -492,13 +496,14 @@ window.INTRO = (() => {
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     Lp = Math.min(W / 2 - 20, H / 2 - 20) / 0.9;
     Ze = 0.9 * m / (AU * Lp);                   // Earth close up, its orbit a wide curve through it
-    Zs = 0.36 * m / (50 * AU * Lp);             // the Solar System: the Kuiper belt's outer edge three quarters of the screen across
-    Zn = 0.36 * m / (N.d * Lp);                 // the nebula: the site's own last view
+    Zs = 0.4 * m / (120 * AU * Lp);             // the Solar System, out to its edge, the heliopause, four fifths of the screen across
+    Zn1 = 0.36 * m / (N1.d * Lp);               // Orion: the way to it across the screen
+    Zn = 0.36 * m / (N.d * Lp);                 // Carina: the site's own last view, on its scale
     // the zoom's keys: out at an even rate v between a and b, eased into and out of it
-    const L = Math.log, ys = L(Zs) - 0.08, m0 = -0.3, mn = T.drift;
-    const v = (ys - L(Zn) + (T.a - T.s2) * m0 / 2 + (T.n - T.b) * mn / 2) / ((T.a - T.s2) / 2 + (T.b - T.a) + (T.n - T.b) / 2);
+    const L = Math.log, ys = L(Zs) - 0.08, m0 = -0.3, mn = -0.22;
+    const v = (ys - L(Zn1) + (T.a - T.s2) * m0 / 2 + (T.n1 - T.b) * mn / 2) / ((T.a - T.s2) / 2 + (T.b - T.a) + (T.n1 - T.b) / 2);
     const ya = ys + (T.a - T.s2) * (m0 - v) / 2, yb = ya - v * (T.b - T.a);
-    K = [[0, L(Ze) + 0.08, -0.15], [T.e1, L(Ze), -0.6], [T.s1, L(Zs), -0.15], [T.s2, ys, m0], [T.a, ya, -v], [T.b, yb, -v], [T.n, L(Zn), mn]];
+    K = [[0, L(Ze) + 0.08, -0.15], [T.e1, L(Ze), -0.6], [T.s1, L(Zs), -0.15], [T.s2, ys, m0], [T.a, ya, -v], [T.b, yb, -v], [T.n1, L(Zn1), mn], [T.n, L(Zn), T.drift]];
     // each layer arrives as the camera reaches its scale
     tSol = when((c) => P.SOL * c.z * Lp < 0.42 * m);
     // a quiet sky: mostly faint stars, a few brighter ones
@@ -521,12 +526,15 @@ window.INTRO = (() => {
   }
   // the scale: a short bar and how far it reaches, in the unit that keeps the number short
   const UNITS = [[1 / 525960, 'light-minute', 60], [1 / 8766, 'light-hour', 48], [1 / 365.25, 'light-day', 365], [1, 'light-year', Infinity]];
-  function scale(S, a) {
-    if (a <= 0.01) return;
-    const bar = 96, ly = bar / S / LY;
+  function far(ly) {
     let u = UNITS[UNITS.length - 1];
     for (const w of UNITS) if (ly / w[0] < w[2]) { u = w; break; }
-    const num = (ly / u[0]).toLocaleString('en-US', { maximumSignificantDigits: 2 }), txt = `${num} ${u[1]}${num === '1' ? '' : 's'}`;
+    const num = (ly / u[0]).toLocaleString('en-US', { maximumSignificantDigits: 2 });
+    return `${num} ${u[1]}${num === '1' ? '' : 's'}`;
+  }
+  function scale(S, a) {
+    if (a <= 0.01) return;
+    const bar = 96, txt = far(bar / S / LY);
     const x0 = (W - bar) / 2, y = H - 30;
     ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(233, 233, 230, .55)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x0, y - 4); ctx.lineTo(x0, y); ctx.lineTo(x0 + bar, y); ctx.lineTo(x0 + bar, y - 4); ctx.stroke();
@@ -534,7 +542,7 @@ window.INTRO = (() => {
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(txt, W / 2, y - 9);
   }
 
-  let start = performance.now(), diveAt = null, diveNow = 0, from = null, skip = false, wayF = 0, way2 = 0, arrive = null;
+  let start = performance.now(), diveAt = null, diveNow = 0, from = null, skip = false, way1 = 0, grey = 0, wayF = 0, arrive1 = null, arrive = null;
   const shown = {};
   el.addEventListener('pointerdown', () => { skip = true; });
 
@@ -550,8 +558,8 @@ window.INTRO = (() => {
       k = prog(td, 0, T.open);
       const kc = eCen(k), z = from.z * 1.3 ** kc * 1.12 ** prog(td, T.open, T.stay + T.fade), Sd = z * Lp;
       const cl = (v, mm) => Math.max(-mm, Math.min(2 * mm, v));   // a skip from far out opens from the screen's edge
-      hx = lerp(cl(W / 2 + (N.x - from.x) * from.z * Lp, W), W / 2, kc); hy = lerp(cl(H / 2 + (N.y - from.y) * from.z * Lp, H), H / 2, kc);
-      cam = { x: N.x - (hx - W / 2) / Sd, y: N.y - (hy - H / 2) / Sd, z };
+      hx = lerp(cl(W / 2 + (OPEN.x - from.x) * from.z * Lp, W), W / 2, kc); hy = lerp(cl(H / 2 + (OPEN.y - from.y) * from.z * Lp, H), H / 2, kc);
+      cam = { x: OPEN.x - (hx - W / 2) / Sd, y: OPEN.y - (hy - H / 2) / Sd, z };
       zr = z / from.z;
       hole = eOpen(k) * (Math.hypot(W / 2, H / 2) + 4);
       fade = 1 - smooth(prog(td, T.open + T.stay, T.fade));
@@ -598,10 +606,12 @@ window.INTRO = (() => {
     // the Oort cloud and the Kuiper belt, grains of sand
     grains(OORT, X, Y, AU, 1.3, 1.25 * fade * span(P.SOL * S, 14, 4 * M));
     grains(KUIPER, X, Y, AU, 1.3, 1.25 * fade * span(50 * au, 10, 3 * M));
-    // the edge of the solar wind, 120 AU, dashed
+    // the edge of the Solar System: the heliopause, 120 AU, where the Sun's wind gives way to interstellar space and
+    // where Voyager 1 crossed out of it; drawn round as the whole of it comes into view
+    const rh = 120 * au;
     {
-      const r = 120 * au, a = 0.38 * fade * span(r, 8, 3 * M);
-      if (a > 0.01) { ctx.globalAlpha = a; ctx.strokeStyle = sand(1); ctx.setLineDash([2, 4]); circle(ox, oy, r); ctx.setLineDash([]); }
+      const a = 0.6 * fade * span(rh, 8, 3 * M);
+      if (a > 0.01) { ctx.globalAlpha = a; ctx.strokeStyle = sand(1); circle(ox, oy, rh, -Math.PI / 4, -Math.PI / 4 + 2 * Math.PI * eGrow(prog(t, T.s1 - 0.7, 0.9))); }
     }
     // the planets' orbits, each drawn in from where its planet stands, and the planets running round them;
     // Earth's own orbit is there from the start
@@ -618,7 +628,7 @@ window.INTRO = (() => {
     // the Solar System's edge: the far side of the Oort cloud, half-clear, drawn round as it comes into view
     const rs = P.SOL * S;
     if (rs > 3 && rs < 3 * M) {
-      ctx.globalAlpha = fade * Math.min(1, (rs - 3) / 14); ctx.strokeStyle = sand(0.6);
+      ctx.globalAlpha = fade * Math.min(1, (rs - 3) / 14) * 0.6; ctx.strokeStyle = sand(0.6);
       circle(ox, oy, rs, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * eGrow(prog(t, tSol - 0.25, 0.8)));
     }
     // the pulsar map: a chart that goes with Earth, drawn as on the plaque (14 pulsars, each period in binary along its
@@ -630,16 +640,42 @@ window.INTRO = (() => {
     const MX = (x) => ex + x * R, MY = (y) => ey + y * R;
     ctx.globalAlpha = fade;
     P.map(ctx, MX, MY, R, (o, i) => (!o.bits && o.l !== 0 ? 0 : eGrow(prog(t, T.map + i * T.stagger, o.l === 0 ? T.gc : T.grow))), DARK);
-    // the two nebulae's directions, at true distances: the other one grey, ours white, the way the camera follows. Each
-    // tip runs out from Earth half a screen ahead, longer and longer as the scale falls, until it reaches its nebula
-    const reach = (n) => Math.min(1, 0.5 * m / (S * n.d)) * eOut(prog(t, T.s2 - 0.2, 0.7));
-    if (t > T.s2 - 0.2) { wayF = Math.max(wayF, reach(N)); way2 = Math.max(way2, reach(N2)); }
-    ctx.globalAlpha = fade * 0.9; P.way(ctx, X, Y, N2, way2, GREY);
-    if (way2 >= 1) P.dot(ctx, X(N2.x), Y(N2.y), 1, 2, 'rgba(233, 233, 230, .7)');
+    // the ways, at true distances. First to Orion: on screen it grows steadily from Earth to its final length, reaching
+    // Orion just as the camera eases there, Carina's direction running grey beside it; then on to Carina, the camera
+    // drawing back again, Orion's way dimming a little, until Carina's reaches it as the camera settles
+    const lead1 = 0.36 * m * eLead(prog(t, T.s2, T.n1 - T.s2)), lead2 = 0.36 * m * eLead(prog(t, T.n1 + 0.15, T.n - T.n1 - 0.15));
+    if (t > T.s2) { way1 = Math.max(way1, Math.min(1, lead1 / (S * N1.d))); grey = Math.max(grey, Math.min(1, lead1 / (S * N1.d))); }
+    if (t > T.n1) wayF = Math.max(wayF, Math.min(1, lead2 / (S * N.d)));
+    ctx.globalAlpha = fade * 0.9; P.way(ctx, X, Y, N, grey, GREY);
+    ctx.globalAlpha = fade * lerp(1, 0.6, smooth(prog(t, T.n1 + 0.2, 0.8))); P.way(ctx, X, Y, N1, way1, 'rgba(255, 255, 255, .95)');
     ctx.globalAlpha = fade; P.way(ctx, X, Y, N, wayF, 'rgba(255, 255, 255, .95)');
+    if (arrive1 === null && way1 >= 1) arrive1 = t;
     if (arrive === null && wayF >= 1) arrive = t;
+    // each way as a ruler: faint ticks every power of ten of light-years (and of light-days, -hours), the finer ones
+    // fading in as the scale falls and they spread apart; at the tip of the way being drawn, how far it has reached
+    const ruler = (n, f, arr) => {
+      if (f <= 0 || k >= 1) return;
+      const out = 1 - k, ux = n.x / n.d, uy = n.y / n.d, len = f * n.d, nx = -uy, ny = ux;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = hair;
+      for (const step of [1 / 8766, 1 / 365.25, 1, 10, 100, 1000].map((v) => v * LY)) {
+        const px = step * S, a = 0.4 * out * clamp((px - 14) / 50); if (a <= 0.01 || len / step > 400) continue;
+        const h = 2.5 + Math.min(2.5, px / 120);
+        ctx.globalAlpha = a; ctx.beginPath();
+        for (let q = step; q <= len; q += step) { const x = X(ux * q), y = Y(uy * q); ctx.moveTo(x - nx * h, y - ny * h); ctx.lineTo(x + nx * h, y + ny * h); }
+        ctx.stroke();
+      }
+      const tx = X(ux * len), ty = Y(uy * len), ta = out * clamp((Math.hypot(tx - ex, ty - ey) - 40) / 40) * clamp((Math.hypot(X(n.x) - tx, Y(n.y) - ty) - 30) / 60) * (arr === null ? 1 : 0);   // it gives way to the nebula's own name as it comes near
+      if (ta > 0.01) {
+        const side = ny > 0 ? -1 : 1;   // the number sits on the upper side of the way
+        ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.font = '500 13px "Neue Montreal", "Helvetica Neue", Helvetica, Arial, sans-serif';
+        ctx.textAlign = ux < 0 ? 'right' : 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(far(len / LY), tx + nx * 14 * side + ux * 5, ty + ny * 14 * side + uy * 5);
+      }
+    };
+    ruler(N1, way1, arrive1); ruler(N, wayF, arrive);
     // Earth pulses; the nebula answers when the line reaches it, and keeps answering while the picture is on its way
     if (t > T.ring) P.ring(ctx, ex, ey, ((t - T.ring) / T.period) % 1, 18, '255, 255, 255');
+    if (arrive1 !== null) P.ring(ctx, X(N1.x), Y(N1.y), prog(t, arrive1, 1.4), 20, '255, 255, 255');
     if (arrive !== null) {
       P.ring(ctx, X(N.x), Y(N.y), prog(t, arrive, 1.4), 20, '255, 255, 255');
       if (diveAt === null && t > arrive + 1.4) P.ring(ctx, X(N.x), Y(N.y), ((t - arrive - 1.4) / T.period) % 1, 14, '255, 255, 255');
@@ -648,28 +684,31 @@ window.INTRO = (() => {
     const apart = clamp((Math.hypot(ex - ox, ey - oy) - 4) / 10);
     if (apart > 0) P.dot(ctx, ox, oy, eOut(prog(t, T.sun, 0.5)) * apart, 3, sand(fade));
     P.dot(ctx, ex, ey, eOut(prog(t, 0.05, 0.6)), 2.5, '#fff');
+    if (arrive1 !== null) P.dot(ctx, X(N1.x), Y(N1.y), eOut(prog(t, arrive1, 0.45)) * fade, 2.5, '#fff');
     if (arrive !== null) P.dot(ctx, X(N.x), Y(N.y), eOut(prog(t, arrive, 0.45)), 2.5, '#fff');
     scale(S, (diveAt === null ? 1 : 1 - prog(t - diveAt, 0, 0.6)) * eOut(prog(t, 0.2, 0.8)));   // the scale goes as the screen opens
     ctx.globalAlpha = 1;
 
-    P.tag(tE, ex, ey); P.tag(tN, X(N.x), Y(N.y));
-    // the other nebula is named where it is, or where its direction leaves the screen
+    P.tag(tE, ex, ey); P.tag(tN1, X(N1.x), Y(N1.y));
+    tN1.style.opacity = fade.toFixed(3);   // the names stay with the map over the picture, and fade with it
+    // Carina is named where it is, or, till then, where its direction leaves the screen
     {
-      let px = X(N2.x), py = Y(N2.y);
+      let px = X(N.x), py = Y(N.y);
       const bx = [20, W - 20], by = [60, H - 70], dx = px - ex, dy = py - ey;
       let s = 1;
       if (px < bx[0]) s = Math.min(s, (bx[0] - ex) / dx); if (px > bx[1]) s = Math.min(s, (bx[1] - ex) / dx);
       if (py < by[0]) s = Math.min(s, (by[0] - ey) / dy); if (py > by[1]) s = Math.min(s, (by[1] - ey) / dy);
-      const qx = ex + dx * Math.max(0, s), qy = ey + dy * Math.max(0, s), tw = tN2.offsetWidth + 14;
-      tN2.classList.toggle('l', qx + tw > W - 12 || (N2.x < 0 && qx - tw > 12));   // its name on whichever side has room
-      P.tag(tN2, qx, qy);
-      tN2.style.opacity = ((diveAt === null ? 1 : 0) * clamp((Math.hypot(dx, dy) * Math.max(0, s) - 60) / 40)).toFixed(3);
+      const qx = ex + dx * Math.max(0, s), qy = ey + dy * Math.max(0, s), tw = tN.offsetWidth + 14;
+      if (diveAt === null) tN.classList.toggle('l', qx + tw > W - 12 || (N.x < 0 && qx - tw > 12));   // its name on whichever side has room
+      P.tag(tN, qx, qy);
+      tN.style.opacity = (fade * clamp((Math.hypot(dx, dy) * Math.max(0, s) - 60) / 40)).toFixed(3);
     }
-    P.tag(tS, ox + rs * 0.64, oy - rs * 0.77); tS.style.opacity = (clamp((rs - 70) / 40) * clamp((1.3 * M - rs) / (0.4 * M))).toFixed(2);
-    if (!shown.s && t >= tSol) { shown.s = true; tS.classList.add('on'); }
+    // "Solar System" on its edge, up and to the right, while the whole of it is in view
+    P.tag(tS, ox + rh * 0.71, oy - rh * 0.71); tS.style.opacity = (fade * clamp((rh - 70) / 40) * clamp((1.3 * M - rh) / (0.4 * M))).toFixed(2);
+    if (!shown.s && t >= T.s1 - 0.35) { shown.s = true; tS.classList.add('on'); }
     if (!shown.e && t >= T.earth) { shown.e = true; tE.classList.add('on'); }
-    if (!shown.n && arrive !== null && t >= arrive + 0.05) { shown.n = true; tN.classList.add('on'); }
-    if (!shown.n2 && t >= T.s2 + 0.6) { shown.n2 = true; tN2.classList.add('on'); }
+    if (!shown.n1 && arrive1 !== null && t >= arrive1 + 0.05) { shown.n1 = true; tN1.classList.add('on'); }
+    if (!shown.n && t >= T.s2 + 0.5) { shown.n = true; tN.classList.add('on'); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1463,7 +1502,7 @@ const CONTENT = {
   }
   addEventListener('hashchange', () => show(location.hash.slice(1)));
   addEventListener('resize', () => { if (state.name && state.place < 0 && !touched) setView(toVp(home())); });
-  show(location.hash.slice(1));
+  show(location.hash.slice(1) || 'carina');   // the site opens on Carina, where the preloader arrives; Orion stays first in the lists
 })();
 </script>
 </body>
