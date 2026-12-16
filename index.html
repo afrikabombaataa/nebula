@@ -49,6 +49,21 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
   addEventListener('scroll', () => { if (top && Math.abs(scrollY - top) > 0.5) scrollTo(0, top); }, { passive: true });
 })();
 </script>
+<script>
+/* In an app's own browser (Telegram's above all) the page opens in a sheet that a downward swipe closes whenever the page
+   stands at its very top. The page is made one pixel taller and kept scrolled by that pixel, so a drag over the picture
+   pans the picture and the sheet stays open. Safari and other browsers are left alone. */
+(() => {
+  const ua = navigator.userAgent, root = document.documentElement;
+  const inApp = 'TelegramWebviewProxy' in window || /Telegram/i.test(ua) || (/iPhone|iPad/.test(ua) && !/Safari\//.test(ua));
+  if (!inApp || root.classList.contains('bleed')) return;
+  root.classList.add('hold');
+  const keep = () => { if (scrollY < 1) scrollTo(0, 1); };
+  keep();
+  ['DOMContentLoaded', 'load', 'resize'].forEach((e) => addEventListener(e, keep));
+  addEventListener('scroll', keep, { passive: true });
+})();
+</script>
 <style>
   /* ================= tokens ================= */
   /* PP Neue Montreal Medium, the same file as on vessel7.com; it serves the regular text too, so nothing is synthesised */
@@ -78,6 +93,8 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://nebula.v
   /* ================= base ================= */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: var(--void); overflow: hidden; }
+  html.hold { overflow-y: auto; overscroll-behavior: none; }
+  html.hold body { height: calc(100% + 1px); }
   body {
     font: 500 15px/1.3 var(--font); letter-spacing: -0.01em; color: var(--ink);
     -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
@@ -498,7 +515,7 @@ window.INTRO = (() => {
   }
   const when = (test) => { for (let t = T.s1; t < T.n; t += 0.005) if (test(plan(t))) return t; return T.n; };
   function size() {
-    dpr = Math.min(devicePixelRatio || 1, 3); W = innerWidth; H = innerHeight; M = Math.max(W, H); m = Math.min(W, H);
+    dpr = Math.min(devicePixelRatio || 1, 3); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; M = Math.max(W, H); m = Math.min(W, H);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     Lp = Math.min(W / 2 - 20, H / 2 - 20) / 0.9;
     Ze = 0.9 * m / (AU * Lp);                   // Earth close up, its orbit a wide curve through it
@@ -546,6 +563,9 @@ window.INTRO = (() => {
   el.addEventListener('pointerdown', () => { skip = true; });
 
   function frame() {
+    // an in-app browser (Telegram's) changes the window's size as its sheet settles, often without saying so: the canvas
+    // follows its own box every frame, so nothing is ever drawn stretched
+    if (cv.clientWidth && (Math.abs(cv.clientWidth - W) > 0.5 || Math.abs(cv.clientHeight - H) > 0.5)) size();
     const now = performance.now(), t = diveAt === null ? (now - start) / 1000 * TEMPO : diveAt + (now - diveNow) / 1000 * DIVE;
     if (diveAt === null && ok && (t >= T.hold || skip)) { diveAt = t; diveNow = now; from = plan(t); el.classList.add('out'); go(); }
     let cam = plan(t), fade = 1, zr = 1, hole = 0, k = 0, hx = 0, hy = 0;
