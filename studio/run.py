@@ -454,8 +454,9 @@ def short(spec):
         items = [s["name"] for s in stops] + ([sc["next"]] if sc.get("next") else [])
         t0, shots, marks = t, [], []
         if si == 0:
-            # behind the preloader the picture waits at its heart; as the screen opens it draws back to the whole
-            start = dict(sc["intro"])
+            # behind the preloader the picture waits a tenth closer than the whole; as the screen opens it settles there,
+            # as on the site
+            start = dict(sc["intro"]) if sc.get("intro") else {**view(whole), "w": view(whole)["w"] / 1.1}
             shots.append({"type": "drift", "dur": hold_t, "to": start})
             shots.append({"dur": 5.2, "ease": [0.35, 0, 0.08, 1], "to": view(whole)})
             ready = hold_t + 1.8

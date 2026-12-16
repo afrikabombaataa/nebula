@@ -3,76 +3,11 @@
   "W": 1080,
   "H": 1920,
   "fps": 30,
-  "out": "nebula_short_v8.mp4",
+  "out": "nebula_short_v9.mp4",
   "lift": 0.25,
   "type_step": 0.06,
-  "intro_hold": 5.85,
+  "intro_hold": 8.867,
   "scenes": [
-   {
-    "image": "orion",
-    "title": "Orion",
-    "safe": [
-     0.035,
-     0.086,
-     0.965,
-     0.913
-    ],
-    "next": "Next: Carina →",
-    "intro": {
-     "cx": 0.526,
-     "cy": 0.495,
-     "w": 0.05
-    },
-    "stops": [
-     {
-      "name": "Whole",
-      "cx": 0.52,
-      "cy": 0.4975,
-      "w": 0.48,
-      "lift": 0,
-      "drift": 0.95,
-      "text": "No screen on Earth can show this image in full. 3.2 billion pixels.",
-      "hold": 2.6
-     },
-     {
-      "name": "Heart",
-      "cx": 0.526,
-      "cy": 0.495,
-      "w": 0.05,
-      "text": "The Trapezium. A few young, hot stars light up the whole nebula.",
-      "fly": 3.0
-     },
-     {
-      "name": "HOPS 99",
-      "cx": 0.7565,
-      "cy": 0.3272,
-      "w": 0.03,
-      "text": "A star being born. Its jet stays invisible until it slams into gas and dust. Then it glows red.",
-      "hold": 3.5
-     },
-     {
-      "name": "M43",
-      "cx": 0.531,
-      "cy": 0.418,
-      "w": 0.045,
-      "text": "De Mairan’s Nebula. A small cloud around a single young star, cut off by a lane of dust."
-     },
-     {
-      "name": "Nursery",
-      "cx": 0.6,
-      "cy": 0.335,
-      "w": 0.08,
-      "text": "Dust hides newborn stars. Roman sees in infrared, which passes straight through it."
-     },
-     {
-      "name": "Running Man",
-      "cx": 0.69,
-      "cy": 0.19,
-      "w": 0.2,
-      "text": "The Running Man. Here dust does not glow: it reflects the light of nearby stars."
-     }
-    ]
-   },
    {
     "image": "carina",
     "title": "Carina",
@@ -131,6 +66,65 @@
      }
     ],
     "next": "Next: Orion →"
+   },
+   {
+    "image": "orion",
+    "title": "Orion",
+    "safe": [
+     0.035,
+     0.086,
+     0.965,
+     0.913
+    ],
+    "stops": [
+     {
+      "name": "Whole",
+      "cx": 0.52,
+      "cy": 0.4975,
+      "w": 0.48,
+      "lift": 0,
+      "drift": 0.95,
+      "text": "No screen on Earth can show this image in full. 3.2 billion pixels.",
+      "hold": 2.6
+     },
+     {
+      "name": "Heart",
+      "cx": 0.526,
+      "cy": 0.495,
+      "w": 0.05,
+      "text": "The Trapezium. A few young, hot stars light up the whole nebula.",
+      "fly": 3.0
+     },
+     {
+      "name": "HOPS 99",
+      "cx": 0.7565,
+      "cy": 0.3272,
+      "w": 0.03,
+      "text": "A star being born. Its jet stays invisible until it slams into gas and dust. Then it glows red.",
+      "hold": 3.5
+     },
+     {
+      "name": "M43",
+      "cx": 0.531,
+      "cy": 0.418,
+      "w": 0.045,
+      "text": "De Mairan’s Nebula. A small cloud around a single young star, cut off by a lane of dust."
+     },
+     {
+      "name": "Nursery",
+      "cx": 0.6,
+      "cy": 0.335,
+      "w": 0.08,
+      "text": "Dust hides newborn stars. Roman sees in infrared, which passes straight through it."
+     },
+     {
+      "name": "Running Man",
+      "cx": 0.69,
+      "cy": 0.19,
+      "w": 0.2,
+      "text": "The Running Man. Here dust does not glow: it reflects the light of nearby stars."
+     }
+    ]
    }
   ],
   "card": {
