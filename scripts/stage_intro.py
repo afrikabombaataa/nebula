@@ -15,8 +15,10 @@ def one(s, a, b):
 pmap = re.search(r'(window\.PMAP = \(\(\) => \{.*?\n\}\)\(\);)', site, re.S).group(1).replace('window.PMAP = ', 'const PMAP = ', 1)
 intro = re.search(r'(window\.INTRO = \(\(\) => \{.*?\n\}\)\(\);)', site, re.S).group(1)
 head = intro[:intro.index('  api.open = true;\n') + len('  api.open = true;\n')]
-js = """const INTRO = (() => {
-  const el = $('intro');
+js = """// made afresh whenever the film's clock goes back (the stills are photographed before the film), so no state carries over
+const makeIntro = () => {
+  const el = $('intro'); el.classList.remove('out'); el.style.display = '';
+  el.querySelectorAll('.ptag').forEach((g) => { g.classList.remove('on', 'cnt', 'named', 'snap'); g._s = null; g.style.opacity = ''; });
   const TEMPO = 0.75, DIVE = 1;   // the site's own paces
   let ok = true, NOW = 0;
   const go = () => {};
@@ -53,11 +55,12 @@ js = one(js, "    requestAnimationFrame(frame);\n  }\n  requestAnimationFrame(fr
     tE.style.opacity = tOut === null ? '' : (1 - prog(t, tOut, 0.35)).toFixed(3);   // Earth's name goes as the screen opens
   }
   return { draw(t) { NOW = t * 1000; frame(); watch(t); }, hold: T.hold / TEMPO };
-})();""")
+};
+let INTRO = makeIntro(), introT = -1;""")
 
 a = stage.index('// ===== Frank Drake'); b = stage.index('\n', stage.index('})();', a)) + 1
 stage = stage[:a] + "// ===== Frank Drake's pulsar map: the site's own code (index.html, PMAP), unchanged =====\n" + pmap + "\n" + stage[b:]
-a = stage.index('// ===== the preloader:'); b = stage.index('\n', stage.index('\n})();', a) + 1) + 1
-stage = stage[:a] + "// ===== the preloader: the site's INTRO (made by scripts/stage_intro.py), driven by the film's clock =====\n" + js + "\n" + stage[b:]
+a = stage.index('// ===== the preloader:'); b = stage.index('// ===== the dial', a)
+stage = stage[:a] + "// ===== the preloader: the site's INTRO (made by scripts/stage_intro.py), driven by the film's clock =====\n" + js + "\n\n" + stage[b:]
 stage_p.write_text(stage)
 print('stage: preloader', len(js), 'chars; opens at', 'T.hold / TEMPO')

@@ -223,8 +223,10 @@ const W = 432, H = 768, DPR = 2.5;
 let TL = null;
 
 // ===== the preloader: the site's INTRO (made by scripts/stage_intro.py), driven by the film's clock =====
-const INTRO = (() => {
-  const el = $('intro');
+// made afresh whenever the film's clock goes back (the stills are photographed before the film), so no state carries over
+const makeIntro = () => {
+  const el = $('intro'); el.classList.remove('out'); el.style.display = '';
+  el.querySelectorAll('.ptag').forEach((g) => { g.classList.remove('on', 'cnt', 'named', 'snap'); g._s = null; g.style.opacity = ''; });
   const TEMPO = 0.75, DIVE = 1;   // the site's own paces
   let ok = true, NOW = 0;
   const go = () => {};
@@ -536,7 +538,8 @@ const INTRO = (() => {
     tE.style.opacity = tOut === null ? '' : (1 - prog(t, tOut, 0.35)).toFixed(3);   // Earth's name goes as the screen opens
   }
   return { draw(t) { NOW = t * 1000; frame(); watch(t); }, hold: T.hold / TEMPO };
-})();
+};
+let INTRO = makeIntro(), introT = -1;
 
 // ===== the dial: the site's two rings =====
 const R0 = 70, R1 = 48, M = 4, B = 8, HW = R0 + 8, HT = R0 + 8, ZS = 30, ZN = ZS / 4, TN = 15;
@@ -638,6 +641,8 @@ async function renderAt(t, cam, frame) {
   o = Math.min(o, 1 - EASE(prog(t, sc.out, .6)));
   bg.style.opacity = o.toFixed(4);
 
+  if (t < introT) INTRO = makeIntro();   // the clock went back: start the preloader afresh
+  introT = t;
   INTRO.draw(t);
 
   // the interface arrives 1.8 s after the screen opens and leaves before the last card
