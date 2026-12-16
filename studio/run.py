@@ -482,7 +482,10 @@ def short(spec):
         out = t
         if not last_scene:
             marks.append({"t": round(out, 3), "item": len(items) - 1, "text": None})   # the strip leads on to the next picture
-        shots.append({"type": "drift", "dur": 0.8, "to": shots[-1]["to"]})   # the picture stands still while it fades
+        if last_scene:   # the last picture stays under the last card, dimmed, drawing slowly back
+            shots.append({"type": "drift", "dur": 1.0 + spec["card"]["dur"], "to": {**shots[-1]["to"], "w": shots[-1]["to"]["w"] * 1.18}})
+        else:
+            shots.append({"type": "drift", "dur": 0.8, "to": shots[-1]["to"]})   # the picture stands still while it fades
         t = out + (0.5 if last_scene else 0.7)
         at, _ = camera(shots, start, aspect)
         cams.append({"src": src, "aspect": aspect, "at": at, "t0": t0, "out": out, "safe": sc["safe"], "home": view(whole)["w"]})
@@ -506,7 +509,7 @@ def short(spec):
         cx = min(max(cx, x0 + w / 2), x1 - w / 2)
         cy = min(max(cy, y0 + hf / 2), y1 - hf / 2)
         cam = {"w": w, "home": c["home"]}
-        if (k == 0 and tt < hold_t - 0.05) or tt > c["out"] + 0.62:
+        if (k == 0 and tt < hold_t - 0.05) or (tt > c["out"] + 0.62 and k < len(cams) - 1):
             return None, cam
         return c["src"].frame(W, H, cx, cy, w).jpegsave_buffer(Q=97, subsample_mode="off"), cam
 

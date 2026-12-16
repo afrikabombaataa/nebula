@@ -17,12 +17,13 @@
     --void: #050505;
     --font: "Neue Montreal", "Helvetica Neue", Helvetica, Arial, sans-serif;
     --pad: 16px;
-    --side: 56px;      /* the strip keeps clear of the Shorts buttons on the right */
-    --low: 168px;      /* and of the title and channel line at the bottom */
+    --side: 16px;      /* the strip runs the whole width */
+    --dside: 60px;     /* the dial keeps clear of the platforms' buttons on the right */
+    --low: 164px;      /* the strip stands above the title and channel line at the bottom */
     --pill: 46px;
     --gap: 12px;
-    /* the caption: centred in the column left of the dial, its last line right above the strip */
-    --ll: 24px; --lr: 136px; --lgap: 12px; --la: center; --lfs: 22px; --llh: 27px;
+    /* the caption: large, from the strip's left edge, its last line right above the strip */
+    --ll: 22px; --lr: 140px; --lgap: 14px; --la: left; --lfs: 22px; --llh: 27px;
     --lsh: 0 0 2px rgba(0, 0, 0, .3), 0 1px 10px rgba(0, 0, 0, .22);   /* only round the letters, no shade under the text */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -73,7 +74,7 @@
   #lead .w.on, #card .w.on { visibility: visible; }
 
   /* ---------- the dial, in the corner above the strip ---------- */
-  .cap { position: fixed; z-index: 3; left: var(--side); right: var(--side); bottom: calc(var(--low) + var(--pill)); padding-bottom: var(--gap); }
+  .cap { position: fixed; z-index: 3; left: var(--dside); right: var(--dside); bottom: calc(var(--low) + var(--pill)); padding-bottom: var(--gap); }
   .dialbox { position: absolute; right: -4px; bottom: calc(var(--gap) + 10.5px - 8px); }
   .dialbox svg { display: block; overflow: visible; opacity: .7; }
   .dialbox line { stroke: currentColor; stroke-width: 1; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
@@ -102,6 +103,8 @@
   .chev path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ---------- the last card ---------- */
+  /* the last card stands on the starry picture, dimmed */
+  #veil { position: fixed; z-index: 35; inset: 0; background: #050505; opacity: 0; pointer-events: none; }
   #card { position: fixed; z-index: 40; left: 0; right: 0; top: 44%; transform: translateY(-50%); text-align: center; display: none; }
   #card p { font-weight: 500; letter-spacing: -0.014em; }
 </style>
@@ -133,6 +136,7 @@
   <svg class="chev r" viewBox="0 0 6 10"><path d="M1 1l4 4-4 4"/></svg>
 </div>
 
+<div id="veil"></div>
 <div id="card"></div>
 
 <script>
@@ -638,7 +642,9 @@ async function renderAt(t, cam, frame) {
   // the picture fades in after a switch (1.6 s) and out before the next one (0.6 s)
   let o = 1;
   if (k > 0) o = Math.min(o, EASE(prog(t, sc.t0, 1.6)));
-  o = Math.min(o, 1 - EASE(prog(t, sc.out, .6)));
+  const last = k === TL.scenes.length - 1;
+  if (!last) o = Math.min(o, 1 - EASE(prog(t, sc.out, .6)));   // the last picture stays, dimmed, under the last card
+  $('veil').style.opacity = last ? (0.74 * EASE(prog(t, sc.out, 1.2))).toFixed(4) : '0';
   bg.style.opacity = o.toFixed(4);
 
   if (t < introT) INTRO = makeIntro();   // the clock went back: start the preloader afresh
