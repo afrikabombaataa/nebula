@@ -152,7 +152,7 @@
      0
     ],
     [
-     "An interactive map at full resolution:",
+     "An interactive map at full resolution,",
      17,
      [
       206,
@@ -162,34 +162,44 @@
      22
     ],
     [
-     "nebula.vessel7.com",
-     24,
+     "with more details:",
+     17,
      [
-      244,
-      244,
-      240
+      206,
+      206,
+      201
+     ],
+     0
+    ],
+    [
+     "nebula.vessel7.com",
+     17,
+     [
+      240,
+      240,
+      236
      ],
      8
     ],
     [
      "Link in profile",
-     15,
+     17,
      [
-      150,
-      150,
-      146
+      140,
+      140,
+      136
      ],
-     8
+     0
     ],
     [
      "Images: NASA, STScI, Caltech/IPAC",
      11,
      [
-      120,
-      120,
-      116
+      111,
+      111,
+      108
      ],
-     40
+     44
     ]
    ]
   },
