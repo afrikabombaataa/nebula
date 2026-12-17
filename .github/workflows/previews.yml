@@ -1,0 +1,31 @@
+name: Previews
+on:
+  push:
+    branches: [previews]
+permissions:
+  contents: write
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install "pyvips[binary]"
+      - name: Download the 25% renditions and make previews
+        run: |
+          set -e
+          mkdir -p out
+          curl -sSL -o carina.jpg "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/25-Res.jpg"
+          curl -sSL -o orion.jpg "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/25-Res.jpg"
+          python - <<'P'
+          import pyvips
+          for n in ['carina', 'orion']:
+              im = pyvips.Image.new_from_file(f'{n}.jpg')
+              print(n, im.width, im.height)
+              for w in (4096, 2048):
+                  im.resize(w / im.width).jpegsave(f'out/{n}_{w}.jpg', Q=86, optimize_coding=True, strip=True)
+          P
+          ls -la out
+      - name: Commit
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add out; git commit -m "Previews of the 25% renditions"; git push
