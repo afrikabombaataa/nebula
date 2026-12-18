@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Cloth Lab</title>
+<meta name="claude:search" content="FOR VESSEL 7: take this lab into the Vessel 7 site as a showcase, case Nebula (marked 17 Dec 2026, start with showcase.md in this artifact). Cloth Lab: a live full-screen film of space as one dark lit cloth with a fine grid. Three scenes of one film: the opening, the crossing between two nebulae, the ending. The opening leaves the Earth and a small distant Sun, passes the Solar System, follows a wave of light to the Orion Nebula and the Carina Nebula across the arms of the Milky Way, with the core and the rim of the galaxy on the horizon. Two hidden controls tune it: a small panel behind a corner dot and a transparent four-ring dial. Looks can be kept.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:DLH;src:url(f/hnd-xb.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:DLN;src:url(f/nm.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{--ink:#141414}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060a;overscroll-behavior:none}
+#c,#o{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#o{pointer-events:none}#c,#o{opacity:0;transition:opacity .6s}.on #c,.on #o{opacity:1}#no{position:fixed;inset:0;display:none;place-items:center;color:#cfd3dc;font:500 17px/1.4 DLN,sans-serif;padding:32px;text-align:center}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-transform:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,.grip:focus-visible{outline:2px solid #4a7dff;outline-offset:1px}
+.rmb{position:fixed;z-index:60;right:calc(4px + env(safe-area-inset-right,0px));top:calc(4px + env(safe-area-inset-top,0px));width:44px;height:44px;padding:0;display:grid;place-items:center}
+.rmb::before{content:"";width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.rmb[hidden],.rm[hidden]{display:none}
+.rm{position:fixed;z-index:61;right:calc(10px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));width:min(92vw,520px);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.12);border-radius:12px;color:var(--ink);font:800 10px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.08);touch-action:none;transform-origin:100% 0;animation:rmin .22s cubic-bezier(.2,.7,.2,1);-webkit-user-select:none;user-select:none}
+@keyframes rmin{from{opacity:0;transform:scale(.06)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rm{animation:none}}
+.rm[data-min] .rr{display:none}.rm[data-min]{padding-bottom:6px}
+.rt{display:flex;align-items:center;gap:0 2px;padding:6px 6px 0}
+.grip{flex:0 0 auto;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;cursor:grab;touch-action:none}
+.grip i{display:block;width:10px;height:14px;background:radial-gradient(circle,#141414 1.3px,transparent 1.6px) 0 0/5px 5px;opacity:.55}
+.rm[data-drag] .grip{cursor:grabbing;background:rgba(0,0,0,.1)}
+.rt b{flex:1 1 auto;min-width:0;padding:10px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;touch-action:none}
+.rt button{padding:10px 8px;border-radius:8px;white-space:nowrap}.rt button:disabled{opacity:.3;cursor:default}
+.sv{position:fixed;z-index:60;right:calc(44px + env(safe-area-inset-right,0px));top:calc(4px + env(safe-area-inset-top,0px));width:44px;height:44px;padding:0;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.55)) drop-shadow(0 0 5px rgba(0,0,0,.25))}
+.sv svg{display:block;overflow:visible}.sv path{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round;transition:fill .25s,stroke .25s}
+.sv[data-on] .bd{fill:currentColor}.sv[data-on] .ln{stroke:rgba(0,0,0,.62)}
+.rr{position:relative;display:flex;gap:4px;overflow-x:auto;padding:2px 8px 6px 2px;margin-left:70px;scrollbar-width:none;align-items:center;touch-action:pan-x}
+.rw{position:relative}.rw>.k{position:absolute;left:14px;top:50%;translate:0 -60%}.rw[hidden]{display:none}.rm[data-min] .rw{display:none}
+.rw:first-of-type{padding-top:4px}.rw:last-child{padding-bottom:5px}
+.rr::-webkit-scrollbar{display:none}
+.k{color:#8a8a86;white-space:nowrap}
+.rr button{border:1px solid rgba(0,0,0,.14);padding:10px 9px;border-radius:8px;white-space:nowrap;flex:none}
+.rr button[aria-pressed="true"],.rr button.hit{background:#141414;color:#fff;border-color:#141414}
+.sep{flex:0 0 1px;align-self:stretch;background:rgba(0,0,0,.12);margin:0 6px}
+.sl{display:flex;align-items:center;gap:6px;flex:none;padding:0 6px}.sl span{color:#8a8a86}
+.sl output{min-width:30px;font-variant-numeric:tabular-nums}
+.sl input{-webkit-appearance:none;appearance:none;width:96px;height:34px;margin:0;background:none;touch-action:none;cursor:pointer}
+.sl input::-webkit-slider-runnable-track{height:1px;background:#141414}.sl input::-moz-range-track{height:1px;background:#141414}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:#141414;border:0}
+.sl input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#141414;border:0}
+</style></head><body>
+<canvas id="c" aria-label="From the Earth to the Carina Nebula across the Milky Way. Tap to stop or go on."></canvas><canvas id="o" aria-hidden="true"></canvas><div id="no">This page draws in 3D and this browser has it switched off.</div>
+<button class="rmb" id="rmb" type="button" aria-expanded="false" aria-label="Settings"></button>
+<button class="sv" id="sv" type="button" aria-label="Keep this look"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="bd" d="M2.2 1.5h9.4l2.9 2.9v9.1a1 1 0 0 1-1 1H2.5a1 1 0 0 1-1-1V2.2a.7.7 0 0 1 .7-.7z"/><path class="ln" d="M4.6 1.6v3.6h5.6V1.6M4.2 14.3V9.2h7.6v5.1"/></svg></button>
+<div class="rm" id="rm" hidden>
+  <div class="rt"><span class="grip" id="rmg" role="button" tabindex="0" aria-label="Move the panel"><i></i></span><b id="rmh"><span id="rmw"></span></b>
+    <button id="rmu" type="button">↶ Undo</button><button id="rmp" type="button">↺ Replay</button><button id="rmx" type="button" aria-label="Fold">—</button><button id="rmc" type="button" aria-label="Close">×</button></div>
+  <div class="rw"><span class="k">Part</span><div class="rr" id="r1"></div></div>
+  <div class="rw"><span class="k">Looks</span><div class="rr" id="r2"></div></div>
+  <div class="rw"><span class="k">Set</span><div class="rr" id="r3"></div></div>
+  <div class="rw"><span class="k">Play</span><div class="rr" id="r4"></div></div>
+</div>
+<script src="engine.js"></script>
+<script src="dlset.js"></script>
+<script>
+(async()=>{
+const $=(q)=>document.querySelector(q),cv=$('#c'),ov=$('#o'),phone=Math.min(screen.width,screen.height)<820;
+try{await Promise.race([document.fonts.load('500 30px DLN'),new Promise((r)=>setTimeout(r,2500))])}catch(_){}
+let C;try{C=await Cloth(cv,ov,{dens:phone?.6:1})}catch(e){$('#no').style.display='grid';console.error(e);return}
+const SET=C.SET,DEF=C.DEF,ALL=SET.flatMap((p)=>p[1]),info=(k)=>ALL.find((x)=>x[0]===k);
+const LK=[['Film',{}],['Dense',{stars:2.2,arms:1.1,gal:1.1,core:1.2,dust:2.2,belt:1.7}],['Quiet',{stars:.6,dust:.4,belt:.5,pl:1.1,grid:.3,light:.65}]];
+const num=(x,a,z,d)=>typeof x==='number'&&isFinite(x)?Math.max(a,Math.min(z,x)):d,clean=(o)=>{const s={};ALL.forEach(([k,,a,z,,d])=>s[k]=num(o&&o[k],a,z,d));return s},same=(a,b)=>ALL.every(([k])=>Math.abs(a[k]-b[k])<1e-6);
+let S=clean(null),part=0,UH=[],MY=[],db=null,touched=false,hold=false,loop=true,t=0,sc=0,END=C.END;const SCN=[['Opening',C.END,(x)=>C.draw(x),.8],['Crossing',C.XD,(x)=>C.cross(x),5.2],['Ending',C.EQ,(x)=>C.end(x),4.6]];let got=null;const more=()=>got=got||C.ending().catch((e)=>{got=null;throw e});
+try{const l=JSON.parse(localStorage.getItem('clothlab')||'null');if(l)S=clean(l)}catch(_){}C.P=S;
+try{MY=JSON.parse(localStorage.getItem('clothlab-looks')||'[]').map((m)=>({id:String(m.id),S:clean(m.S)}))}catch(_){}
+
+/* ---------- drawing: the size is chosen once, before the film is seen, and stays; the clock walks in whole screen frames, so a late frame never makes the camera leap ---------- */
+const gl=cv.getContext('webgl2'),p1=new Uint8Array(4),cssW=()=>Math.min(innerWidth,innerHeight*9/16),dpr=()=>Math.min(devicePixelRatio||1,3);
+let W0=540,stride=1,P=1/60,due=0,dirty=true,fine=0,last=0,end=0,seen=[],late=0,run=0;
+const fit=()=>Math.max(360,Math.min(1080,Math.round(cssW()*dpr()/2)*2)),paint=(w)=>{w=Math.min(w,fit());C.ow=Math.max(w,fit());C.size(w,Math.round(w*16/9));C.dt=1/60*stride;SCN[sc][2](Math.max(0,t))};
+const cost=(w,x)=>{t=x;const q=performance.now();paint(w);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p1);return performance.now()-q};
+const choose=async()=>{const rest=()=>new Promise((r)=>setTimeout(r,16)),T=[.6,3,9.2,11.3],m=async(w)=>{let z=0;for(const x of T){cost(w,x);await rest();z=Math.max(z,Math.min(cost(w,x),cost(w,x+.02)));await rest()}return z};
+ if(cost(360,9.2)+cost(360,9.2)>500){W0=360;stride=2;return}const a=await m(450),b=await m(720),k=Math.max(0,(b-a)/(720*720-450*450)),c0=Math.max(0,a-k*450*450),big=(ms)=>k?Math.sqrt(Math.max(0,(ms-c0)/k)):1080,w1=big(P*620),w2=big(P*2*660);
+ if(w1>=Math.min(720,fit())){W0=w1;stride=1}else{W0=w2;stride=2}W0=Math.max(360,Math.min(1080,Math.floor(W0/30)*30))};
+let te=null;function frame(n){requestAnimationFrame(frame);const dt=(n-last)/1000;last=n;if(document.hidden)return;
+ if(dt>.004&&dt<.05){seen.push(dt);if(seen.length>31)seen.shift();if(seen.length>8){const q=[...seen].sort((a,b)=>a-b)[seen.length>>2];P=Math.abs(q-1/60)<.0012?1/60:Math.abs(q-1/120)<.0006?1/120:q}}
+ if(!hold){const k=Math.max(1,Math.round(dt/P)),need=Math.max(1,Math.round(stride/60/P));due+=k;if(due<need)return;const go=Math.min(due,need*2);run++;if(due>need)late++;due=0;t+=go*P;
+  if(t>=END){end+=go*P;if(end>.8)document.body.classList.remove('on');if(end>1.5){end=0;if(loop)t=-.1;else{t=END;hold=true;rows()}document.body.classList.add('on');if(run>60&&late>run*.3){if(stride===1&&W0<=600)stride=2;else W0=Math.max(360,W0-120)}run=late=0}}
+  paint(W0);dirty=false;fine=0;if(te&&!te.busy&&run%6===0){te.i.value=Math.min(t,END)/END;te.o.textContent=Math.min(t,END).toFixed(1)}}
+ else if(dirty){paint(W0);dirty=false;fine=n+240}else if(fine&&n>fine){fine=0;paint(1080)}}
+const redraw=()=>{dirty=true};
+const scene=async(i)=>{if(i===sc)return;document.body.classList.remove('on');const w=new Promise((r)=>setTimeout(r,620));try{if(i)await more();await w;sc=i;END=SCN[i][1];end=0;t=hold?SCN[i][3]:-.1;redraw()}catch(e){console.error(e)}document.body.classList.add('on');rows();DLX.refresh()};
+
+/* ---------- state ---------- */
+let sT=0;const save=()=>{touched=true;try{localStorage.setItem('clothlab',JSON.stringify(S))}catch(_){}clearTimeout(sT);sT=setTimeout(()=>{if(db)db.doc('lab/state').set({S:{...S}}).catch(()=>{})},500);ico()};
+const all=()=>[...LK.map((l,i)=>({n:(i+1)+' '+l[0],S:clean({...DEF,...l[1]})})),...MY.map((m,i)=>({n:(i+LK.length+1)+' Look',S:m.S,id:m.id}))],hit=()=>all().findIndex((m)=>same(m.S,S)),kept=()=>hit()>=0,ico=()=>$('#sv').toggleAttribute('data-on',kept());
+const use=(n)=>{S=clean(n);C.P=S;redraw()},setK=(k,v)=>{if(S[k]===v)return;S={...S,[k]:v};C.P=S;redraw()},mark=(o)=>{UH.push(o);if(UH.length>80)UH.shift()};
+const step=(f)=>{const o=S;f();if(!same(o,S)){mark(o);save()}rows();DLX.refresh()},undo=()=>{const p=UH.pop();if(p){use(p);save()}rows();DLX.refresh()},local=()=>{try{localStorage.setItem('clothlab-looks',JSON.stringify(MY))}catch(_){}};
+const keep=()=>{if(kept())return;const m={id:'l'+Date.now(),S:{...S}};MY.push(m);if(db)db.doc('looks/'+m.id).set({S:m.S}).catch(()=>{});local();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}ico();rows();DLX.refresh()};
+/* where each part is best seen */
+const SEE=[.8,3.4,7.2,9.2,8.2,9.2,9.6],fm=(x,st)=>st>=1?String(Math.round(x)):x.toFixed(st<.05?2:st<.1?2:1);
+
+/* ---------- the panel ---------- */
+const rm=$('#rm'),rmb=$('#rmb'),bt=(r,n,p,f)=>{const b=document.createElement('button');b.type='button';b.textContent=n;if(p!=null)b.setAttribute('aria-pressed',String(!!p));b.onclick=()=>f(b);r.append(b);return b},sp=(r)=>{const s=document.createElement('span');s.className='sep';r.append(s)};
+const SL=(r,n,a,z,st,val,f,inp,ch)=>{const l=document.createElement('label');l.className='sl';const s=document.createElement('span');s.textContent=n;const i=document.createElement('input');i.type='range';i.min=a;i.max=z;i.step=st;i.value=val;i.setAttribute('aria-label',n);const o=document.createElement('output');o.textContent=f(val);i.oninput=()=>{inp(+i.value);o.textContent=f(+i.value)};i.onchange=()=>ch&&ch();l.append(s,i,o);r.append(l);return{i,o}};
+const title=()=>{const h=hit();$('#rmw').textContent='Cloth Lab · '+(h<0?'edited':all()[h].n)};
+function rows(){if(rm.hidden)return;title();$('#rmu').disabled=!UH.length;const R=[1,2,3,4].map((k)=>{const r=$('#r'+k);r.dataset.x=r.scrollLeft;r.textContent='';return r});
+ SET.forEach(([n],i)=>bt(R[0],n,part===i,()=>{part=i;R[2].dataset.x=0;if(hold&&!sc){t=SEE[i];redraw()}rows();DLX.refresh()}));
+ const h=hit();all().forEach((m,i)=>bt(R[1],m.n,i===h,()=>step(()=>use(m.S))));const m=MY.find((m)=>same(m.S,S));if(m){sp(R[1]);bt(R[1],'Delete',null,()=>{MY=MY.filter((x)=>x!==m);if(db)db.doc('looks/'+m.id).delete().catch(()=>{});local();ico();rows();DLX.refresh()})}
+ SET[part][1].forEach(([k,n,a,z,st])=>{if(st===1&&z===1){bt(R[2],n,S[k]>.5,()=>step(()=>setK(k,S[k]>.5?0:1)));return}let from=null;SL(R[2],n,a,z,st,S[k],(x)=>fm(x,st),(x)=>{if(!from)from=S;setK(k,x)},()=>{if(from){mark(from);from=null;save()}$('#rmu').disabled=!UH.length;title();DLX.refresh()})});
+ SCN.forEach(([n],i)=>bt(R[3],n,i===sc,()=>scene(i)));sp(R[3]);bt(R[3],hold?'Go':'Stop',hold,()=>{hold=!hold;if(hold)redraw();else{end=0;document.body.classList.add('on');if(t>=END)t=0};rows()});bt(R[3],'Loop',loop,()=>{loop=!loop;rows()});te=SL(R[3],'Time',0,1,'any',Math.min(t,END)/END,(x)=>(x*END).toFixed(1),(x)=>{te.busy=true;hold=true;t=x*END;redraw()},()=>{te.busy=false;rows()});
+ R.forEach((r)=>{r.scrollLeft=+r.dataset.x})}
+$('#rmu').onclick=undo;$('#rmp').onclick=()=>{t=-.1;end=0;hold=false;document.body.classList.add('on');rows()};$('#sv').onclick=(e)=>{e.stopPropagation();keep()};
+const show=(q)=>{if(q)DLX.toggle(false);rm.hidden=!q;rmb.hidden=q;$('#sv').style.display=q?'none':'';rmb.setAttribute('aria-expanded',String(q));if(q){rows();restore()}else te=null};
+rmb.onclick=(e)=>{e.stopPropagation();show(true)};$('#rmc').onclick=()=>show(false);$('#rmx').onclick=()=>rm.toggleAttribute('data-min');
+const PK='clothlab-pos',place=(x,y)=>{x=Math.max(0,Math.min(innerWidth-rm.offsetWidth,x));y=Math.max(0,Math.min(innerHeight-44,y));Object.assign(rm.style,{left:x+'px',top:y+'px',right:'auto'})};
+function restore(){try{const q=JSON.parse(localStorage.getItem(PK)||'null');if(q)place(q[0]*innerWidth,q[1]*innerHeight)}catch(_){}}
+let dr=null;[$('#rmg'),$('#rmh')].forEach((el)=>{el.addEventListener('pointerdown',(e)=>{if(e.button>0)return;const r=rm.getBoundingClientRect();dr={x:e.clientX-r.left,y:e.clientY-r.top};el.setPointerCapture(e.pointerId);rm.setAttribute('data-drag','');e.preventDefault()});el.addEventListener('pointermove',(e)=>{if(dr)place(e.clientX-dr.x,e.clientY-dr.y)});const end=()=>{if(!dr)return;dr=null;rm.removeAttribute('data-drag');try{const r=rm.getBoundingClientRect();localStorage.setItem(PK,JSON.stringify([r.left/innerWidth,r.top/innerHeight]))}catch(_){}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
+$('#rmg').addEventListener('dblclick',()=>{Object.assign(rm.style,{left:'',top:'',right:''});try{localStorage.removeItem(PK)}catch(_){}});
+const flip=()=>{hold=!hold;if(hold)redraw();else{end=0;document.body.classList.add('on');if(t>=END)t=0};rows()};cv.addEventListener('click',flip);
+addEventListener('keydown',(e)=>{if(e.target.closest&&e.target.closest('.rm,#dll,#dls,button'))return;if(e.key===' '){e.preventDefault();flip()}const d={ArrowRight:.1,ArrowLeft:-.1}[e.key];if(d){hold=true;t=Math.max(0,Math.min(END,t+d));redraw();rows()}});
+
+/* ---------- the dial: the part, the look, what to set, its value ---------- */
+const WH={};const rng=(k,a,z,st)=>{const n=Math.round((z-a)/st)+1,q=[...Array(n)].map((_,j)=>+(a+j*st).toFixed(3));return{vals:z===1&&st===1?['Off','On']:q.map((x)=>fm(x,st)),get:()=>{let b=0;q.forEach((x,j)=>{if(Math.abs(x-S[k])<Math.abs(q[b]-S[k]))b=j});return b},set:(j)=>setK(k,q[j])}};
+const things=()=>[...SET[part][1].map(([k,n,a,z,st])=>({name:n,...rng(k,a,z,st)})),{name:'Moment',vals:[...Array(47)].map((_,i)=>(i*.3).toFixed(1)+' s'),get:()=>Math.max(0,Math.min(46,Math.round(t/.3))),set:(i)=>{hold=true;t=Math.min(END,i*.3);redraw()}},{name:'Scene',vals:SCN.map((x)=>x[0]),get:()=>sc,set:(i)=>{scene(i)},lazy:150},{name:'Run',vals:['Play','Stop'],get:()=>+hold,set:(i)=>{hold=!!i;if(!hold&&t>=END)t=0;end=0;redraw()}}];
+const levels=()=>{const T=things(),w=Math.max(0,T.findIndex((q)=>q.name===WH[part]));return[{name:'Part',vals:SET.map((p)=>p[0]),get:()=>part,set:(i)=>{part=i;if(hold&&!sc){t=SEE[i];redraw()}}},
+ {name:'Looks',vals:[...all().map((m)=>m.n),...(kept()?[]:['Edited'])],get:()=>{const h=hit();return h<0?all().length:h},set:(i)=>{const m=all()[i];if(m)use(m.S)},lazy:150},
+ {name:'Settings',vals:T.map((q)=>q.name),side:T.map((q)=>q.vals[q.get()]),get:()=>w,set:(i)=>{WH[part]=T[i].name}},{...T[w]}]};
+const pc=document.createElement('canvas');pc.width=54;pc.height=96;const px=pc.getContext('2d',{willReadFrequently:true});let pd=null,from0=null;const probe=()=>{try{px.drawImage(cv,0,0,54,96);pd=px.getImageData(0,0,54,96).data}catch(_){pd=null}};
+const lum=(r)=>{const a=innerWidth/innerHeight,q=9/16,cw=a>q?innerHeight*q:innerWidth,ch=cw/q,cl=(innerWidth-cw)/2,ct=(innerHeight-ch)/2;let s=0,n=0;for(let j=1;j<6;j++)for(let i=1;i<5;i++){const u=(r.left+r.width*i/5-cl)/cw,w=(r.top+r.height*j/6-ct)/ch;n++;if(!pd||u<0||w<0||u>=1||w>=1)continue;const o=((w*96|0)*54+(u*54|0))*4;s+=(pd[o]*.3+pd[o+1]*.59+pd[o+2]*.11)/255}return n?s/n:null};
+const DLX=DLSet({levels,store:'clothlab-dial',lum,begin(){from0=S},end(){if(from0&&!same(from0,S)){mark(from0);save()}from0=null;if(DLX.isOn())DLX.refresh()},can:()=>{const k=kept();return{undo:UH.length>0,kept:k,keep:!k}},keep,undo,open(q){if(q){show(false);probe();DLX.ink()}}});
+setInterval(()=>{if(DLX.isOn()){probe();DLX.ink()}},260);
+show(false);ico();try{await choose()}catch(e){console.error(e)}t=-.1;paint(W0);requestAnimationFrame((n)=>{last=n;frame(n);document.body.classList.add('on')});
+window.__lab={C,S:()=>S,st:()=>({t,hold,w:C.W,ow:C.ow,W0,stride,P,run,late}),go:(x,h=true)=>{t=x;hold=h;redraw()}};
+try{db=window.claude?await claude.use('db'):null;if(db){const a=await db.doc('lab/state').get();if(a.exists&&!touched){const n=clean(a.data().S);if(!same(n,S)){use(n);ico();rows();DLX.refresh()}}
+ const q=await db.collection('looks').get();if(q.docs.length||!q.metadata?.fromCache){MY=q.docs.map((d)=>({id:d.id,S:clean(d.data().S)})).sort((x,y)=>x.id<y.id?-1:1);local();ico();rows();DLX.refresh()}}}catch(_){}
+})();
+</script></body></html>
