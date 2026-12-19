@@ -101,7 +101,7 @@
       "cy": 0.3272,
       "w": 0.03,
       "text": "A star being born. Its jet stays invisible until it slams into gas and dust. Then it glows red.",
-      "hold": 3.5
+      "hold": 2.8
      },
      {
       "name": "M43",
@@ -115,7 +115,8 @@
        0.22,
        1
       ],
-      "rho": 0.8
+      "rho": 0.8,
+      "fly": 3.4
      },
      {
       "name": "Nursery",
