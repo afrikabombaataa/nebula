@@ -578,8 +578,11 @@ def short(spec):
             n, t0 = int(round(total * fps)), time.time()
             # range: render only these seconds of the Short (the rest stays as it was)
             a, b = spec.get("range", [0, total])
-            for i in range(int(round(a * fps)), min(n, int(round(b * fps)))):
-                im = pyvips.Image.new_from_buffer(shot(i, i / fps), "")
+            # samples: [[first second, step, count], ...] — frames at exactly these moments (a sped-up cut needs its own clock, not dropped frames)
+            times = [t0_ + k * st_ for t0_, st_, cnt in spec["samples"] for k in range(cnt)] if spec.get("samples") else [i / fps for i in range(int(round(a * fps)), min(n, int(round(b * fps))))]
+            for j, tt in enumerate(times):
+                i = int(round(tt * fps)) if not spec.get("samples") else 200000 + j
+                im = pyvips.Image.new_from_buffer(shot(i, tt), "")
                 if im.width != W or im.height != H:
                     raise SystemExit(f"screenshot is {im.width} x {im.height}")
                 ff.stdin.write(im.extract_band(0, n=3).write_to_memory())
