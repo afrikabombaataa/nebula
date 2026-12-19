@@ -3,7 +3,7 @@
   "W": 1080,
   "H": 1920,
   "fps": 30,
-  "out": "nebula_short_v10.mp4",
+  "out": "nebula_orion_straight.mp4",
   "lift": 0.25,
   "type_step": 0.06,
   "intro_hold": 8.867,
@@ -108,21 +108,42 @@
       "cx": 0.531,
       "cy": 0.418,
       "w": 0.045,
-      "text": "De Mairan’s Nebula. A small cloud around a single young star, cut off by a lane of dust."
+      "text": "De Mairan’s Nebula. A small cloud around a single young star, cut off by a lane of dust.",
+      "ease": [
+       0.42,
+       0,
+       0.22,
+       1
+      ],
+      "rho": 0.8
      },
      {
       "name": "Nursery",
       "cx": 0.6,
       "cy": 0.335,
       "w": 0.08,
-      "text": "Dust hides newborn stars. Roman sees in infrared, which passes straight through it."
+      "text": "Dust hides newborn stars. Roman sees in infrared, which passes straight through it.",
+      "path": "straight",
+      "ease": [
+       0.42,
+       0,
+       0.22,
+       1
+      ]
      },
      {
       "name": "Running Man",
       "cx": 0.69,
       "cy": 0.19,
       "w": 0.2,
-      "text": "The Running Man. Here dust does not glow: it reflects the light of nearby stars."
+      "text": "The Running Man. Here dust does not glow: it reflects the light of nearby stars.",
+      "path": "straight",
+      "ease": [
+       0.42,
+       0,
+       0.22,
+       1
+      ]
      }
     ]
    }
@@ -204,20 +225,19 @@
    ]
   },
   "contact": [
-   18.5,
-   24.5,
-   30.5,
-   36.0,
-   41.5,
-   47.5,
-   54.0,
-   60.0,
-   65.5,
-   71.0,
-   77.0
+   65.4,
+   66.0,
+   71.1,
+   71.7,
+   76.8,
+   77.4
   ],
   "stills_only": false,
   "fly": 2.7,
-  "hold": 3.0
+  "hold": 3.0,
+  "range": [
+   63.9,
+   79.4
+  ]
  }
 }

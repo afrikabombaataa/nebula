@@ -136,13 +136,14 @@ def camera(shots, start, aspect):
     for sh in shots:
         to = sh["to"]
         nxt = (to["cx"], to["cy"] * aspect, to["w"])
-        if sh.get("type") == "drift":
+        if sh.get("type") in ("drift", "straight"):
             a, b = cur, nxt
 
             def path(u, a=a, b=b):
                 return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u,
                         a[2] * (b[2] / a[2]) ** u)
-            ease = lambda u: u  # noqa: E731
+            # straight: the same line from place to place, the zoom changes evenly, no arc out and back
+            ease = (lambda u: u) if sh["type"] == "drift" else bezier(*sh.get("ease", [0.45, 0, 0.15, 1]))  # noqa: E731
         else:
             path = zoom_path(cur, nxt, sh.get("rho", 1.3))
             ease = bezier(*sh.get("ease", [0.45, 0, 0.15, 1]))
@@ -470,7 +471,12 @@ def short(spec):
         for i, s in enumerate(stops):
             if i:
                 fly = s.get("fly", spec.get("fly", 2.9))
-                shots.append({"dur": fly, "ease": [0.45, 0, 0.15, 1], "to": view(s)})
+                shot = {"dur": fly, "ease": s.get("ease", [0.45, 0, 0.15, 1]), "to": view(s)}
+                if s.get("path") == "straight":
+                    shot["type"] = "straight"
+                elif s.get("rho"):
+                    shot["rho"] = s["rho"]   # a lower arc: less zoom out and back between two places
+                shots.append(shot)
                 sel, arrive = t, t + fly
                 typ = arrive - 0.5
             else:
@@ -570,7 +576,9 @@ def short(spec):
                 "-c:v", "libx264", "-crf", str(spec.get("crf", 17)), "-preset", "medium", "-pix_fmt", "yuv420p",
                 "-movflags", "+faststart", "-f", "mp4", str(tmp)], stdin=subprocess.PIPE)
             n, t0 = int(round(total * fps)), time.time()
-            for i in range(n):
+            # range: render only these seconds of the Short (the rest stays as it was)
+            a, b = spec.get("range", [0, total])
+            for i in range(int(round(a * fps)), min(n, int(round(b * fps)))):
                 im = pyvips.Image.new_from_buffer(shot(i, i / fps), "")
                 if im.width != W or im.height != H:
                     raise SystemExit(f"screenshot is {im.width} x {im.height}")
